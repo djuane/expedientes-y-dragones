@@ -11,6 +11,7 @@ El modo investigar y litigar pasa de un caso a tres, y se le suma la deducción.
 - **Avance entre casos**: cada caso se abre al ganar el anterior; ¡JUGAR YA! lleva al siguiente caso por ganar; nueva pantalla «Casos» con las mejores estrellas de cada uno; la sentencia ofrece «CASO 2 ▶».
 - La hora de la audiencia se calcula según el caso.
 - El caso se valida al cargarse: toda prueba que rompe un testimonio sale de una acción clave (así Lion la puede señalar), y cada respuesta de la teoría se puede conseguir.
+- **Demo web para probar con colegas** (`demo-web/`): los tres casos en el navegador del celular, sin instalar nada, generada desde la misma lógica. Al final, tres preguntas y un botón que copia el resultado para enviarlo por chat (estrellas, errores, minutos, pistas usadas, cuánto atrapa y si jugaría otro caso).
 - 147 pruebas de lógica (19 nuevas: los tres casos se ganan con 3 estrellas, la teoría cabe en el plazo, las palabras aparecen al descubrirlas, la objeción preparada y los rangos) y 9 del servidor.
 
 ## v0.13.0 (12/11/2026)
