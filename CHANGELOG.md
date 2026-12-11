@@ -1,5 +1,18 @@
 # Cambios
 
+## v0.14.0 (11/12/2026)
+El modo investigar y litigar pasa de un caso a tres, y se le suma la deducción.
+
+- **Teoría del caso** (idea tomada de los juegos de deducción por huecos): antes de la audiencia, el estudio completa un relato con huecos («El cliente presentó la apelación el viernes a las ___»). Solo aparecen las palabras que ya descubrió. Comprobar la teoría cuesta 1 hora, así que adivinar sale caro, y el juego solo dice si está bien, si tiene uno o dos errores o si tiene más. Si está completa, el estudio entra con una **objeción preparada**: el primer error de la audiencia no cuesta credibilidad (salvo los papeles del Coimero).
+- **Vademécum** en el expediente: las reglas de ficción de Expedientia que hacen falta para razonar el caso (horarios, plazos, adendas). El caso 2 exige contar días hábiles con un feriado judicial.
+- **Caso 2 «El plazo en llamas»**: una cédula dejada en la casa equivocada y anotada como recibida por una esposa que no existe. 8 lugares, 12 pruebas y pistas, 5 testimonios del notificador. Empieza a las 7 a. m. (10 horas).
+- **Caso 3 «La buena pro imposible»**: una panadería descalificada por una adenda publicada a las 23:58 del viernes, con un requisito que solo cumple el compadre del presidente del comité. 7 lugares, 9 pruebas y pistas, 5 testimonios del Ing. Salcedo. Los tres casos llevan al Archivo Central, que abre el Acto 2.
+- **Rangos del estudio** por casos ganados: Practicante, Asociado junior (1), Asociado (3), Asociado senior (6) y Socio (10). Se ven en el menú y en la sentencia con lo que falta para el siguiente.
+- **Avance entre casos**: cada caso se abre al ganar el anterior; ¡JUGAR YA! lleva al siguiente caso por ganar; nueva pantalla «Casos» con las mejores estrellas de cada uno; la sentencia ofrece «CASO 2 ▶».
+- La hora de la audiencia se calcula según el caso.
+- El caso se valida al cargarse: toda prueba que rompe un testimonio sale de una acción clave (así Lion la puede señalar), y cada respuesta de la teoría se puede conseguir.
+- 147 pruebas de lógica (19 nuevas: los tres casos se ganan con 3 estrellas, la teoría cabe en el plazo, las palabras aparecen al descubrirlas, la objeción preparada y los rangos) y 9 del servidor.
+
 ## v0.13.0 (12/11/2026)
 Nuevo modo principal: **investigar y litigar**. El combate por turnos queda como «Modo combate».
 

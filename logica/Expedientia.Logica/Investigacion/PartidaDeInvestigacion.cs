@@ -21,6 +21,8 @@ namespace Expedientia.Logica.Investigacion
         /// <summary>El juez pide fundamentar: la capa visual puede hacer una prueba jurídica (acierto = credibilidad).</summary>
         public bool PideFundamento { get; internal set; }
         public bool SeAcaboElPlazo { get; internal set; }
+        /// <summary>La objeción preparada (teoría sólida) evitó perder credibilidad.</summary>
+        public bool Salvado { get; internal set; }
         internal Resultado(IEnumerable<LineaDeGuion> lineas) { Lineas = lineas.ToList(); }
     }
 
@@ -51,6 +53,12 @@ namespace Expedientia.Logica.Investigacion
         public int Honorarios { get; private set; }
         public int Experiencia { get; private set; }
         public bool UsoAtajos { get; private set; }
+        /// <summary>La teoría del caso se comprobó y está completa: el estudio entra con una objeción preparada.</summary>
+        public bool TeoriaSolida { get; private set; }
+        public int ComprobacionesDeTeoria { get; private set; }
+        /// <summary>La objeción preparada se gasta en el primer error de la audiencia.</summary>
+        public bool ObjecionPreparada => TeoriaSolida && !_objecionUsada;
+        private bool _objecionUsada;
 
         public Testimonio? TestimonioActual => Fase == Fase.Audiencia ? Caso.Testimonios[IndiceTestimonio] : null;
         public IReadOnlyList<Prueba> Obtenidas => _ordenObtenidas.Select(Caso.Prueba).ToList();
@@ -97,6 +105,48 @@ namespace Expedientia.Logica.Investigacion
             var r = new Resultado(h.Lineas);
             if (h.Da != null && !_tengo.Contains(h.Da)) { Obtener(h.Da); r.Nueva = Caso.Prueba(h.Da); }
             if (HorasRestantes == 0) { r.SeAcaboElPlazo = true; }
+            return r;
+        }
+
+        /// <summary>Palabras que el estudio puede usar en un hueco de la teoría: las que no piden nada y las que ya descubrió.</summary>
+        public IReadOnlyList<int> OpcionesDisponibles(int hueco)
+        {
+            var h = Caso.Teoria?.Huecos[hueco] ?? throw new InvalidOperationException("Este caso no tiene teoría del caso.");
+            return Enumerable.Range(0, h.Opciones.Count).Where(i => h.Opciones[i].Requiere == null || _tengo.Contains(h.Opciones[i].Requiere!)).ToList();
+        }
+
+        /// <summary>
+        /// Comprueba la teoría del caso. Cuesta una hora (así no conviene adivinar). Si está completa, el estudio entra a la audiencia
+        /// con una objeción preparada: el primer error no cuesta credibilidad. Si no, solo se dice si hay uno o dos errores, o más.
+        /// </summary>
+        public Resultado ComprobarTeoria(IReadOnlyList<int> elecciones)
+        {
+            Exigir(Fase.Investigacion);
+            var t = Caso.Teoria ?? throw new InvalidOperationException("Este caso no tiene teoría del caso.");
+            if (TeoriaSolida) throw new InvalidOperationException("La teoría ya está comprobada.");
+            if (elecciones.Count != t.Huecos.Count) throw new ArgumentException("Hay que llenar todos los huecos.");
+            if (HorasRestantes < 1) throw new InvalidOperationException("No alcanza el tiempo para eso.");
+            for (var i = 0; i < elecciones.Count; i++)
+                if (!OpcionesDisponibles(i).Contains(elecciones[i])) throw new InvalidOperationException("Esa palabra todavía no la descubrieron.");
+            HorasRestantes--;
+            ComprobacionesDeTeoria++;
+            var errores = Enumerable.Range(0, elecciones.Count).Count(i => elecciones[i] != t.Huecos[i].Correcta);
+            LineaDeGuion[] lineas;
+            if (errores == 0)
+            {
+                TeoriaSolida = true;
+                lineas = new[]
+                {
+                    new LineaDeGuion(Guion.Gonzabio, "¡Eso es! Así pasó. Con esta teoría, el escrito se arma solo."),
+                    new LineaDeGuion(Guion.Lion, "Y ya sé por dónde va a mentir el testigo. Llevamos una objeción preparada: el primer error en la audiencia no nos va a costar."),
+                };
+            }
+            else if (errores <= 2)
+                lineas = new[] { new LineaDeGuion(Guion.Lion, "Casi. Hay uno o dos huecos que no cuadran. No les digo cuáles: revisen el expediente y el vademécum.") };
+            else
+                lineas = new[] { new LineaDeGuion(Guion.Gonzabio, "No, socio. Hay más de dos cosas que no cuadran. Nos falta calle… o nos sobra imaginación.") };
+            var r = new Resultado(lineas);
+            if (HorasRestantes == 0) r.SeAcaboElPlazo = true;
             return r;
         }
 
@@ -159,9 +209,9 @@ namespace Expedientia.Logica.Investigacion
             {
                 var r = Fallo(2, new[]
                 {
-                    new LineaDeGuion(Jueza, "¿Una constancia «agilizada»? Esto no tiene firma, ni registro, ni vergüenza."),
+                    new LineaDeGuion(Jueza, $"¿«{prueba.Nombre}»? Esto no tiene firma, ni registro, ni vergüenza."),
                     new LineaDeGuion(Jueza, "Doctor, voy a oficiar al Colegio. Y su credibilidad en esta sala acaba de caer."),
-                });
+                }, perdonable: false);
                 Estudio.ExpedienteDisciplinario += 10;
                 return r;
             }
@@ -191,8 +241,18 @@ namespace Expedientia.Logica.Investigacion
             if (acierto) Credibilidad = Math.Min(CredibilidadMaxima, Credibilidad + 1);
         }
 
-        private Resultado Fallo(int puntos, LineaDeGuion[] lineas)
+        private Resultado Fallo(int puntos, LineaDeGuion[] lineas, bool perdonable = true)
         {
+            if (perdonable && ObjecionPreparada)
+            {
+                _objecionUsada = true;
+                var salvado = new List<LineaDeGuion>(lineas)
+                {
+                    new LineaDeGuion(Guion.Gonzabio, "Señora jueza, retiro la prueba: era para el punto que veremos enseguida. Lo teníamos previsto."),
+                    new LineaDeGuion(Jueza, "Se lo acepto una vez, doctor. Una."),
+                };
+                return new Resultado(salvado) { Salvado = true };
+            }
             Errores++;
             Credibilidad = Math.Max(0, Credibilidad - puntos);
             var todas = new List<LineaDeGuion>(lineas);
