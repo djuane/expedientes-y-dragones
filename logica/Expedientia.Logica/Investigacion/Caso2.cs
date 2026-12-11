@@ -15,9 +15,9 @@ namespace Expedientia.Logica.Investigacion
         public static readonly CasoDeInvestigacion PlazoEnLlamas = new CasoDeInvestigacion(
             "plazo-en-llamas", 2, "El plazo en llamas",
             "La cédula dice que la recibió la esposa del cliente. El cliente no tiene esposa.",
-            horas: 10,
+            horas: 11,
             introduccion: Ls(
-                L(N, "Expedientia, martes 18, 7:00 a. m. La audiencia es a las 5 de la tarde. El estudio madrugó: tiene diez horas."),
+                L(N, "Expedientia, martes 18, 7:00 a. m. La audiencia es a las 6 de la tarde. El estudio madrugó: tiene once horas."),
                 L(C, "Doctores, ayer apelé mi sentencia y hoy me la rechazan. Dicen que me notificaron el lunes 3 y que el plazo ya venció."),
                 L(C, "La cédula dice que la recibió «mi esposa, la señora Pérez». Doctor, ¿usted me ve cara de casado?"),
                 L(G, "Si la cédula se dejó mal, la notificación no vale y el plazo no empezó a correr el lunes 3. Hay que probarlo."),
@@ -124,7 +124,7 @@ namespace Expedientia.Logica.Investigacion
                     L(V, "Esta audiencia no es disciplinaria, doctor. Lo tendré presente."))),
             },
             antesDeLaAudiencia: Ls(
-                L(N, "5:00 p. m. Sala de audiencias. La Doctora Valdivia hojea la cédula con el ceño fruncido."),
+                L(N, "6:00 p. m. Sala de audiencias. La Doctora Valdivia hojea la cédula con el ceño fruncido."),
                 L(V, "El estudio sostiene que la notificación del lunes 3 no vale. Llamo al notificador."),
                 L(Li, "Repregunten si dudan. Y recuerden: una prueba por mentira, en la frase justa.")),
             testimonios: new[]

@@ -1,5 +1,16 @@
 # Cambios
 
+## v0.14.1 (11/12/2026)
+Ajustes que salieron de probar con jugadores simulados y en celulares emulados.
+
+- **Simulador de jugadores** (`herramientas/simular-investigacion`): juega miles de partidas por caso con tres perfiles (novato que hace todo al azar, atento que sigue algunas pistas y descarta lo que ya falló, experto). Antes de los ajustes, el jugador atento ganaba el caso 1 solo el 28 % de las veces y llegaba a la audiencia con todas las pruebas el 37 %; el caso 2, 33 % y 45 %.
+- **Lion en la audiencia:** puede gastar una de sus 3 pistas del caso en señalar la frase que no cuadra (no dice con qué prueba se rompe). Así las pistas obligan a elegir: gastarlas investigando o guardarlas para el juicio.
+- **Aviso antes del escrito:** Lion dice cuántas pruebas importantes faltan (no cuáles), para decidir si seguir investigando.
+- **Plazos más amables al empezar:** el caso 1 empieza a las 7 a. m. (10 horas) y el caso 2 tiene la audiencia a las 6 p. m. (11 horas).
+- Resultado (5,000 partidas por caso, jugador atento): caso 1 74 %, caso 2 74 %, caso 3 75 % de casos ganados, todos llegan a la audiencia con las pruebas; 3 estrellas solo el 7 %. El experto gana siempre con 3 estrellas; el novato que presenta al azar pierde siempre.
+- Demo web: los mismos cambios, y en pantallas chicas (iPhone SE) la escena se achica y los lugares van en dos columnas para que las acciones se vean sin desplazar. Probada en iPhone SE, Pixel 5, Galaxy S9+ e iPad Mini, sin errores.
+- 150 pruebas de lógica (3 nuevas) y 9 del servidor.
+
 ## v0.14.0 (11/12/2026)
 El modo investigar y litigar pasa de un caso a tres, y se le suma la deducción.
 

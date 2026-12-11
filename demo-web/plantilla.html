@@ -28,13 +28,13 @@ h1,h2,.cin{font-family:Cinzel,Georgia,serif;letter-spacing:.02em;line-height:1.0
 .top small{display:block;font-style:italic;font-size:14px;opacity:.85}
 .reloj{text-align:right;font-weight:700;color:var(--oro);white-space:nowrap}
 .reloj.poco{color:#ff7b63}
-.escena{position:relative;height:clamp(180px,34vh,280px);background:#000 center/cover no-repeat}
+.escena{position:relative;height:clamp(130px,26vh,280px);background:#000 center/cover no-repeat}
 .escena::after{content:"";position:absolute;inset:0;background:linear-gradient(#0000 30%,#0e0c1af0)}
 .placa{position:absolute;left:12px;right:12px;bottom:10px;z-index:1}
 .placa h2{color:var(--oro);font-size:22px}
 .placa p{margin:2px 0 0;font-style:italic;font-size:15px}
-.mapa{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px}
-.mapa button{font-size:14px;min-height:38px;padding:6px 10px;background:#2b2540;border:1px solid #ffffff22}
+.mapa{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px;padding:10px 12px}
+.mapa button{font-size:14px;line-height:1.15;min-height:40px;padding:4px 8px;background:#2b2540;border:1px solid #ffffff22}
 .mapa button.on{background:var(--oro);color:var(--noche);font-weight:700}
 .mapa button.nuevo{border-color:var(--carm);box-shadow:0 0 0 1px var(--carm) inset}
 .acc{display:grid;gap:8px;padding:4px 12px 12px;flex:1;align-content:start}
@@ -91,6 +91,7 @@ h1,h2,.cin{font-family:Cinzel,Georgia,serif;letter-spacing:.02em;line-height:1.0
 .estr{font-size:44px;color:var(--oro);letter-spacing:4px}
 textarea{width:100%;font:inherit;font-size:16px;border-radius:8px;border:2px solid #b8a77d;padding:8px;background:#fff8e6;color:#1b1626}
 .esc{display:flex;gap:6px}.esc button{flex:1;background:#fff8e6;color:#1b1626;border:1px solid #b8a77d}.esc button.on{background:var(--carm);color:#fff}
+@media (max-height:620px){.escena{height:112px}.placa h2{font-size:19px}.placa p{display:none}.top{padding:6px 12px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -149,6 +150,12 @@ function Partida(caso) {
     return [...p.comentario, ...caso.antesDeLaAudiencia, ...caso.testimonios[0].antes];
   };
   P.testimonio = () => caso.testimonios[P.idx];
+  P.faltan = () => new Set(caso.testimonios.flatMap(t => t.lineas.map(l => l.contradice)).filter(c => c && !tiene(c))).size;
+  P.pistaAud = () => {
+    if (P.pistas >= PISTAS) return { lineas: [{ personaje: "Lion", texto: "Ya no me quedan corazonadas, socio. Confíe en el expediente." }] };
+    P.pistas++; const t = P.testimonio(), i = t.lineas.findIndex(l => l.contradice);
+    return { lineas: [{ personaje: "Lion", texto: `(en voz baja) La frase ${i + 1} no me cuadra: «${t.lineas[i].texto}». Busquen en el expediente algo que la desmienta.` }], frase: i };
+  };
   const cerrar = (ok, l) => { P.fase = "sen"; P.fundado = ok; l.push(...(ok ? caso.victoria : caso.derrota)); P.estrellas = !ok ? 0 : P.errores === 0 ? 3 : P.errores <= 2 ? 2 : 1; P.minutos = Math.max(1, Math.round((Date.now() - P.inicio) / 60000)); };
   const fallo = (pts, l, perdonable) => {
     if (perdonable && P.teoriaOk && !P.objUsada) { P.objUsada = true; return { lineas: [...l, { personaje: "Gonzabio", texto: "Señora jueza, retiro la prueba: era para el punto que veremos enseguida. Lo teníamos previsto." }, { personaje: "Doctora Valdivia", texto: "Se lo acepto una vez, doctor. Una." }], salvado: true }; }
@@ -200,7 +207,7 @@ function inicio() {
     return `<button class="caso" data-id="${esc(c.id)}" ${abierto ? "" : "disabled"}><b>Caso ${c.numero}: ${abierto ? esc(c.titulo) : "???"} ${s ? "★".repeat(s) + "☆".repeat(3 - s) : ""}</b>${abierto ? esc(c.premisa) : `Gana el caso ${c.numero - 1} para abrirlo.`}</button>`;
   }).join("");
   app.innerHTML = `<div class="inicio"><div class="logo"><h1>Expedientes<br>y Dragones</h1><p>Investiga contra el reloj y desmiente al testigo en la audiencia.</p></div>${html}
-  <div class="como"><b>Cómo se juega (5 a 15 minutos por caso)</b><ol><li>Cada diligencia cuesta horas. Recorre los lugares y junta pruebas.</li><li>Arma la <b>teoría del caso</b> con lo que descubriste. Si cuadra, ganas una objeción de reserva.</li><li>Elige qué le pide el escrito al juzgado.</li><li>En la audiencia, presenta la prueba justa en la frase que miente. Si dudas, repregunta: es gratis.</li></ol></div>
+  <div class="como"><b>Cómo se juega (5 a 15 minutos por caso)</b><ol><li>Cada diligencia cuesta horas. Recorre los lugares y junta pruebas.</li><li>Arma la <b>teoría del caso</b> con lo que descubriste. Si cuadra, ganas una objeción de reserva.</li><li>Elige qué le pide el escrito al juzgado.</li><li>En la audiencia, presenta la prueba justa en la frase que miente. Si dudas, repregunta: es gratis. Lion tiene 3 pistas por caso, para investigar o para la audiencia.</li></ol></div>
   <p class="pie">Demo de prueba. Pasa en la República de Expedientia, un país inventado: sus reglas son de ficción, no son normas reales ni asesoría legal.</p></div>`;
   app.querySelectorAll(".caso").forEach(b => b.onclick = () => empezar(b.dataset.id));
 }
@@ -264,7 +271,7 @@ function teoria() {
 
 function escrito() {
   if (P.fase !== "inv") return;
-  const c = capa(`<div class="hoja"><h2>Armar el escrito</h2><p class="nota">${P.horas ? `Les quedan ${P.horas} h para seguir investigando. ` : ""}¿Qué le pide el escrito al juzgado?</p>${P.caso.pretensiones.map((p, i) => `<button class="item" data-i="${i}">${esc(p.texto)}</button>`).join("")}<div class="fila">${P.horas ? `<button id="seguir">Seguir investigando</button>` : ""}</div></div>`);
+  const c = capa(`<div class="hoja"><h2>Armar el escrito</h2><p class="nota">${P.horas ? `Les quedan ${P.horas} h para seguir investigando. ` : ""}¿Qué le pide el escrito al juzgado?</p>${P.faltan() ? `<p><b>Lion:</b> «Me late que nos faltan ${P.faltan()} ${P.faltan() === 1 ? "prueba importante" : "pruebas importantes"}.»</p>` : ""}${P.caso.pretensiones.map((p, i) => `<button class="item" data-i="${i}">${esc(p.texto)}</button>`).join("")}<div class="fila">${P.horas ? `<button id="seguir">Seguir investigando</button>` : ""}</div></div>`);
   const s = c.querySelector("#seguir"); if (s) s.onclick = () => c.remove();
   c.querySelectorAll("[data-i]").forEach(b => b.onclick = () => accion(async () => { c.remove(); const l = P.escrito(+b.dataset.i); linea = 0; audiencia(); await decir(l); audiencia(); }));
 }
@@ -277,10 +284,11 @@ function audiencia() {
     + `<div class="aud"><div class="testigo" style="background-image:linear-gradient(#0e0c1a99,#0e0c1a),url(${ARTE["escena-audiencia"]})"><img alt="" src="${ret(t.testigo)}"><div class="nom">${esc(t.testigo)}</div></div>
     <div class="frase"><small>Frase ${linea + 1} de ${n}${rep ? " · repreguntada" : ""}</small><p>«${esc(t.lineas[linea].texto)}»</p></div>
     <div class="nav"><button id="ant">◀ Anterior</button><button id="rep" class="az">Repreguntar</button><button id="sig">Siguiente ▶</button></div>
-    <button class="big" id="pres">¡PRESENTAR PRUEBA!</button></div>`;
+    <div class="nav" style="grid-template-columns:2.4fr 1fr;margin-top:12px"><button class="big" style="margin:0" id="pres">¡PRESENTAR PRUEBA!</button><button id="lion">Lion<br>(${PISTAS - P.pistas})</button></div></div>`;
   $("#ant").onclick = () => { linea--; audiencia(); };
   $("#sig").onclick = () => { linea++; audiencia(); };
   $("#rep").onclick = () => accion(async () => { await decir(P.repreguntar(linea)); audiencia(); });
+  $("#lion").onclick = () => accion(async () => { const r = P.pistaAud(); if (r.frase != null) { linea = r.frase; audiencia(); } await decir(r.lineas); audiencia(); });
   $("#pres").onclick = () => expediente(pid => accion(async () => {
     const r = P.presentar(linea, pid);
     if (r.contradiccion) { await sello("¡CONTRADICCIÓN!", "#E2B04A"); await decir(r.lineas); linea = 0; }

@@ -23,6 +23,8 @@ namespace Expedientia.Logica.Investigacion
         public bool SeAcaboElPlazo { get; internal set; }
         /// <summary>La objeción preparada (teoría sólida) evitó perder credibilidad.</summary>
         public bool Salvado { get; internal set; }
+        /// <summary>Frase que Lion señaló en la audiencia; null si no señaló ninguna.</summary>
+        public int? FraseSenalada { get; internal set; }
         internal Resultado(IEnumerable<LineaDeGuion> lineas) { Lineas = lineas.ToList(); }
     }
 
@@ -167,6 +169,24 @@ namespace Expedientia.Logica.Investigacion
                     return new Resultado(new[] { new LineaDeGuion(Guion.Lion, $"Yo que ustedes iría a {l.Nombre}. Ahí hay algo que va a pesar en la audiencia: «{clave.Accion}».") });
             }
             return new Resultado(new[] { new LineaDeGuion(Guion.Lion, "Con lo que tenemos podemos ganar. Lo demás es contexto. Vamos a la audiencia cuando quieran.") });
+        }
+
+        /// <summary>Cuántas pruebas que hacen falta para desmentir al testigo todavía no tiene el estudio (Lion lo intuye, sin decir cuáles).</summary>
+        public int PruebasQueFaltan =>
+            Caso.Testimonios.SelectMany(t => t.Lineas).Select(l => l.Contradice).Where(c => c != null).Distinct().Count(c => !_tengo.Contains(c!));
+
+        /// <summary>
+        /// En la audiencia, Lion gasta una de sus pistas en señalar la frase que no cuadra (no dice con qué prueba se rompe).
+        /// Devuelve null en <see cref="Resultado.FraseSenalada"/> si ya no le quedan pistas.
+        /// </summary>
+        public Resultado PedirPistaEnAudiencia()
+        {
+            var t = TestimonioActual ?? throw new InvalidOperationException("No hay audiencia en curso.");
+            if (PistasDeLionRestantes <= 0)
+                return new Resultado(new[] { new LineaDeGuion(Guion.Lion, "Ya no me quedan corazonadas, socio. Confíe en el expediente.") });
+            _pistasDeLion++;
+            var i = t.Lineas.ToList().FindIndex(l => l.Contradice != null);
+            return new Resultado(new[] { new LineaDeGuion(Guion.Lion, $"(en voz baja) La frase {i + 1} no me cuadra: «{t.Lineas[i].Texto}». Busquen en el expediente algo que la desmienta.") }) { FraseSenalada = i };
         }
 
         /// <summary>

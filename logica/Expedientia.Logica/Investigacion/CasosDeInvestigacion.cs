@@ -22,9 +22,9 @@ namespace Expedientia.Logica.Investigacion
         public static readonly CasoDeInvestigacion EscritoFantasma = new CasoDeInvestigacion(
             "escrito-fantasma", 1, "El escrito fantasma",
             "El cliente apeló el último día, antes del cierre. Ahora dicen que llegó tarde y que perdió el juicio.",
-            horas: 9,
+            horas: 10,
             introduccion: Ls(
-                L(N, "Expedientia, lunes, 8:00 a. m. La audiencia es a las 5 de la tarde. El estudio tiene nueve horas."),
+                L(N, "Expedientia, lunes, 7:00 a. m. La audiencia es a las 5 de la tarde. El estudio tiene diez horas."),
                 L(C, "Doctor, yo presenté mi apelación el último día, antes de que cerraran. ¡Lo juro por mi madre!"),
                 L(C, "Ahora dicen que llegó al día siguiente y que perdí el juicio. Tenía el cargo… bueno, lo tenía hasta el lunes."),
                 L(G, "Aquí está la resolución: «improcedente por extemporánea». Según el sistema, el escrito ingresó a las 9:10 del día siguiente."),
@@ -234,7 +234,8 @@ namespace Expedientia.Logica.Investigacion
                 new EntradaDeVademecum("Cargo de recepción", "Copia sellada que prueba cuándo se entregó un escrito. Vale la fecha y la hora del sello, no la del sistema."),
                 new EntradaDeVademecum("Caída del sistema", "Si el sistema se cae, la ventanilla recibe en papel y sella a mano. Lo recibido vale con la fecha del sello."),
                 new EntradaDeVademecum("Apelación", "Se presenta dentro del plazo. La presentada fuera de plazo es improcedente por extemporánea."),
-            });
+            },
+            horaDeInicio: 7);
 
         private static IReadOnlyList<CasoDeInvestigacion>? _todos;
 

@@ -174,3 +174,37 @@ public class TeoriaYCasosPruebas
         Assert.Equal(7, CasosDeInvestigacion.PlazoEnLlamas.HoraDeInicio);
     }
 }
+
+/// <summary>v0.14.1: ayudas que salieron de la simulación de jugadores (Lion avisa cuántas pruebas faltan y señala la frase en la audiencia).</summary>
+public class AyudasDeLionPruebas
+{
+    [Fact]
+    public void Lion_dice_cuantas_pruebas_faltan_sin_decir_cuales()
+    {
+        var p = new PartidaDeInvestigacion(CasosDeInvestigacion.EscritoFantasma);
+        Assert.Equal(5, p.PruebasQueFaltan);
+        p.Investigar("soporte-tecnico");
+        Assert.Equal(4, p.PruebasQueFaltan);
+    }
+
+    [Fact]
+    public void En_la_audiencia_Lion_senala_la_frase_que_miente_y_gasta_una_pista()
+    {
+        var c = CasosDeInvestigacion.PlazoEnLlamas;
+        var p = new PartidaDeInvestigacion(c);
+        p.PresentarEscrito(1);
+        var r = p.PedirPistaEnAudiencia();
+        Assert.Equal(1, r.FraseSenalada);
+        Assert.Equal(PartidaDeInvestigacion.PistasDeLionPorCaso - 1, p.PistasDeLionRestantes);
+        p.PedirPistaEnAudiencia(); p.PedirPistaEnAudiencia();
+        Assert.Null(p.PedirPistaEnAudiencia().FraseSenalada);
+        Assert.Equal(PartidaDeInvestigacion.CredibilidadMaxima, p.Credibilidad);
+    }
+
+    [Fact]
+    public void Sin_audiencia_no_hay_pista_de_frase()
+    {
+        var p = new PartidaDeInvestigacion(CasosDeInvestigacion.EscritoFantasma);
+        Assert.Throws<InvalidOperationException>(() => p.PedirPistaEnAudiencia());
+    }
+}

@@ -356,6 +356,9 @@ namespace Expedientia.Cliente
             var fondo = Ui.Panel(_raiz, "Escrito", new Color(0, 0, 0, 0.88f)).Anclar(0, 0, 1, 1);
             Ui.Texto(Ui.Vacio(fondo, "T").Anclar(0.04f, 0.86f, 0.96f, 0.95f), "ARMAR EL ESCRITO", 62, Ui.Dorado, TextAnchor.MiddleCenter, FontStyle.Bold).ConSombra(4);
             var faltan = p.HorasRestantes > 0 ? $"Les quedan {p.HorasRestantes} h para seguir investigando. " : "";
+            if (p.PruebasQueFaltan > 0)
+                Ui.Texto(Ui.PanelRedondeado(fondo, "Aviso", Ui.Tinta).Anclar(0.06f, 0.15f, 0.94f, 0.2f),
+                    $"Lion: «Me late que nos faltan {p.PruebasQueFaltan} {(p.PruebasQueFaltan == 1 ? "prueba importante" : "pruebas importantes")}.»", 28, Ui.Dorado, TextAnchor.MiddleCenter, FontStyle.Italic);
             Ui.Texto(Ui.Vacio(fondo, "S").Anclar(0.06f, 0.78f, 0.94f, 0.86f), faltan + "¿Qué le pide el escrito al juzgado?", 34, Ui.Pergamino, TextAnchor.MiddleCenter, FontStyle.Italic);
             for (var i = 0; i < p.Caso.Pretensiones.Count; i++)
             {
@@ -417,7 +420,24 @@ namespace Expedientia.Cliente
             Ui.Boton(Ui.Vacio(nav, "Ant").Anclar(0, 0, 0.3f, 1, 4), "◀ Anterior", () => { _linea = (_linea - 1 + t.Lineas.Count) % t.Lineas.Count; PintarAudiencia(); }, Ui.Tinta, Ui.Pergamino, 32);
             Ui.Boton(Ui.Vacio(nav, "Rep").Anclar(0.32f, 0, 0.68f, 1, 4), "Repreguntar", () => _ = Repreguntar(), Ui.Aliado, Ui.Pergamino, 32);
             Ui.Boton(Ui.Vacio(nav, "Sig").Anclar(0.7f, 0, 1, 1, 4), "Siguiente ▶", () => { _linea = (_linea + 1) % t.Lineas.Count; PintarAudiencia(); }, Ui.Tinta, Ui.Pergamino, 32);
-            Ui.Boton(Ui.Vacio(_raiz, "Presentar").Anclar(0.08f, 0.03f, 0.92f, 0.15f, 4), "¡PRESENTAR PRUEBA!", () => MostrarExpediente(pr => _ = Presentar(pr)), Ui.Carmesi, Ui.Pergamino, 50);
+            Ui.Boton(Ui.Vacio(_raiz, "Presentar").Anclar(0.03f, 0.03f, 0.7f, 0.15f, 4), "¡PRESENTAR PRUEBA!", () => MostrarExpediente(pr => _ = Presentar(pr)), Ui.Carmesi, Ui.Pergamino, 44);
+            Ui.Boton(Ui.Vacio(_raiz, "Lion").Anclar(0.72f, 0.03f, 0.97f, 0.15f, 4), $"Lion\n({p.PistasDeLionRestantes})", () => _ = PistaEnAudiencia(), Ui.Tinta, Ui.Pergamino, 30);
+        }
+
+        /// <summary>Lion señala la frase que no cuadra (gasta una de sus tres pistas del caso).</summary>
+        private async Task PistaEnAudiencia()
+        {
+            if (_ocupado || _inv == null) return;
+            _ocupado = true;
+            try
+            {
+                var r = _inv.PedirPistaEnAudiencia();
+                if (r.FraseSenalada is int i) _linea = i;
+                PintarAudiencia();
+                await Decir(r.Lineas);
+                PintarAudiencia();
+            }
+            finally { _ocupado = false; }
         }
 
         private async Task Repreguntar()
