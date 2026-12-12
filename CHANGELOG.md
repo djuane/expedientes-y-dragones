@@ -1,5 +1,12 @@
 # Cambios
 
+## v0.14.2 (12/12/2026)
+- **La teoría del caso ya no se adivina sola:** antes, en cada hueco la respuesta correcta era la única palabra que aparecía al descubrir una prueba, así que bastaba elegir «la nueva». Ahora cada hueco tiene al menos dos palabras que se desbloquean (con pistas verdaderas pero que no responden ese hueco, como la hora de la caída del sistema o la fecha que figura en la cédula), y con todo descubierto hay tres o cuatro opciones por hueco. Dos pruebas automáticas nuevas lo vigilan.
+- Textos: la vecina del caso 2 viaja «a la sierra» (antes decía Arequipa, que no encaja con un país inventado) y la jueza del caso 3 ya no cita el vademécum.
+- Unity: con más de 7 pruebas, el expediente se muestra en dos columnas para que las descripciones no se achiquen hasta ser ilegibles (los casos 2 y 3 tienen hasta 12).
+- Demo web: probado el camino de derrota y reintento (reinicia el reloj, no guarda estrellas y el caso 2 sigue cerrado).
+- 156 pruebas de lógica y 9 del servidor.
+
 ## v0.14.1 (11/12/2026)
 Ajustes que salieron de probar con jugadores simulados y en celulares emulados.
 

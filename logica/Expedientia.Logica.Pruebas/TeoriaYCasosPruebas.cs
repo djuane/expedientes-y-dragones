@@ -208,3 +208,27 @@ public class AyudasDeLionPruebas
         Assert.Throws<InvalidOperationException>(() => p.PedirPistaEnAudiencia());
     }
 }
+
+/// <summary>v0.14.2: la teoría no se puede adivinar eligiendo «la palabra que apareció al último».</summary>
+public class TeoriaNoAdivinablePruebas
+{
+    public static IEnumerable<object[]> Casos => CasosDeInvestigacion.Todos.Select(c => new object[] { c.Id });
+
+    [Theory, MemberData(nameof(Casos))]
+    public void Cada_hueco_tiene_al_menos_dos_palabras_que_se_desbloquean(string id)
+    {
+        foreach (var h in CasosDeInvestigacion.Buscar(id).Teoria!.Huecos)
+            Assert.True(h.Opciones.Count(o => o.Requiere != null) >= 2, h.Antes);
+    }
+
+    [Theory, MemberData(nameof(Casos))]
+    public void Con_todo_descubierto_hay_al_menos_tres_opciones_por_hueco(string id)
+    {
+        var c = CasosDeInvestigacion.Buscar(id);
+        var p = new PartidaDeInvestigacion(c);
+        // Descubre todo lo honesto que hay, sin atajos ni límite de tiempo práctico.
+        var todas = c.Lugares.SelectMany(l => l.Hallazgos).Where(h => h.Da != null).Select(h => h.Da!).Concat(c.PruebasIniciales).ToHashSet();
+        for (var i = 0; i < c.Teoria!.Huecos.Count; i++)
+            Assert.True(c.Teoria.Huecos[i].Opciones.Count(o => o.Requiere == null || todas.Contains(o.Requiere)) >= 3);
+    }
+}

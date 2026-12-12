@@ -67,7 +67,7 @@ namespace Expedientia.Logica.Investigacion
                 {
                     new Hallazgo("c2-vecina", "Hablar con Doña Pocha", Ls(
                         L(Vecina, "¿El sobre del juzgado? Lo dejó un joven el lunes 3. Le dije que no era para mí, pero se fue corriendo."),
-                        L(Vecina, "Yo me fui a Arequipa por el santo de mi comadre. Volví el miércoles 12 y ahí nomás se lo di al vecino."),
+                        L(Vecina, "Yo me fui a la sierra por el santo de mi comadre. Volví el miércoles 12 y ahí nomás se lo di al vecino."),
                         L(Vecina, "Si quieren, se lo firmo. Yo no miento ni en las encuestas."),
                         L(G, "Declaración firmada: el sobre llegó al 214 el lunes 3 y al cliente recién el miércoles 12.")), da: "declaracion", clave: true),
                 }),
@@ -178,8 +178,8 @@ namespace Expedientia.Logica.Investigacion
                         L(Cardenas, "En Los Sauces, si alguien estornuda, la cuadra entera dice «salud»."))),
                     new LineaDeTestimonio("La vecina le dio el sobre al señor ese mismo lunes, en la tarde.", Ls(
                         L(Cardenas, "Seguro que sí. Las vecinas son rápidas."),
-                        L(G, "¿Y si la vecina no estaba en Expedientia ese lunes?")), "declaracion", Ls(
-                        L(G, "Declaración firmada de Doña Pocha: el lunes 3 viajó a Arequipa y le dio el sobre al cliente el miércoles 12."),
+                        L(G, "¿Y si la vecina ni siquiera estaba en la ciudad ese lunes?")), "declaracion", Ls(
+                        L(G, "Declaración firmada de Doña Pocha: el lunes 3 viajó a la sierra y le dio el sobre al cliente el miércoles 12."),
                         L(Li, "El cliente recibió la notificación el miércoles 12. Desde ahí se cuenta el plazo."),
                         L(V, "Con el feriado del viernes 14, la apelación del lunes 17 está dentro de plazo. Anotado."))),
                     new LineaDeTestimonio("Así que el plazo corrió normal desde el lunes 3.", Ls(
@@ -214,15 +214,15 @@ namespace Expedientia.Logica.Investigacion
                 L(Li, "Revisemos el expediente con calma. Cada mentira tenía su prueba.")),
             teoria: new TeoriaDelCaso(".",
                 new Hueco("El lunes 3 el notificador dejó la cédula en ", 1,
-                    new Opcion("el 241, la casa del cliente"), new Opcion("el 214, la casa de la vecina", "hojaruta"), new Opcion("la Mesa de Partes")),
+                    new Opcion("el 241, la casa del cliente", "cedula"), new Opcion("el 214, la casa de la vecina", "hojaruta"), new Opcion("la Mesa de Partes"), new Opcion("la Central de Notificaciones", "meta")),
                 new Hueco(" y anotó que la recibió ", 2,
-                    new Opcion("el cliente en persona"), new Opcion("la mamá del cliente"), new Opcion("una esposa que no existe", "soltero")),
+                    new Opcion("el cliente en persona"), new Opcion("la señora Pérez, su esposa", "cedula"), new Opcion("una esposa que no existe", "soltero"), new Opcion("la mamá del cliente", "vecina")),
                 new Hueco(". El cliente recibió el sobre el ", 0,
-                    new Opcion("miércoles 12", "declaracion"), new Opcion("lunes 3"), new Opcion("viernes 14")),
+                    new Opcion("miércoles 12", "declaracion"), new Opcion("lunes 3", "cedula"), new Opcion("viernes 14", "feriado"), new Opcion("lunes 17", "rechazo")),
                 new Hueco(". Como el plazo es de 5 días hábiles y el ", 1,
-                    new Opcion("lunes 17"), new Opcion("viernes 14", "feriado"), new Opcion("martes 18")),
+                    new Opcion("lunes 17", "rechazo"), new Opcion("viernes 14", "feriado"), new Opcion("martes 18"), new Opcion("miércoles 12", "declaracion")),
                 new Hueco(" fue feriado judicial, la apelación vencía el ", 3,
-                    new Opcion("lunes 10"), new Opcion("martes 18"), new Opcion("miércoles 19"), new Opcion("jueves 20", "feriado"))),
+                    new Opcion("lunes 10", "cedula"), new Opcion("martes 18"), new Opcion("miércoles 19", "declaracion"), new Opcion("jueves 20", "feriado"))),
             vademecum: new[]
             {
                 new EntradaDeVademecum("Plazo para apelar una sentencia", "5 días hábiles, contados desde el día siguiente a la notificación válida. Sábados, domingos y feriados judiciales no cuentan."),

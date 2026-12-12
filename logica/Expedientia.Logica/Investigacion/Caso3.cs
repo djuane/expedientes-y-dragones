@@ -171,7 +171,7 @@ namespace Expedientia.Logica.Investigacion
                         L(Li, "En Imperial enmarcan todo. Lo vimos.")), "invitacion", Ls(
                         L(G, "Invitación enmarcada en Panificadora Imperial: «Padrino de honor: Ing. Salcedo, compadre de la casa»."),
                         L(Salcedo, "Ese… es otro Salcedo."),
-                        L(V, "¿Otro ingeniero Salcedo, compadre de la casa? Testigo, el vademécum dice que con un vínculo así usted debía apartarse."))),
+                        L(V, "¿Otro ingeniero Salcedo, compadre de la casa? Con un vínculo así, ingeniero, usted debía apartarse del comité."))),
                     new LineaDeTestimonio("Mi único compromiso es con la institución.", Ls(
                         L(Salcedo, "Y con el pan de calidad."))),
                 }),
@@ -205,15 +205,15 @@ namespace Expedientia.Logica.Investigacion
                 L(Li, "Cada mentira del ingeniero tenía un papel que la desmentía. Solo hay que encontrarlos a tiempo.")),
             teoria: new TeoriaDelCaso(".",
                 new Hueco("Las bases originales pedían un horno ", 2,
-                    new Opcion("con diez años de antigüedad"), new Opcion("importado"), new Opcion("operativo, sin antigüedad mínima", "bases")),
+                    new Opcion("con diez años de antigüedad", "descalificacion"), new Opcion("importado"), new Opcion("operativo, sin antigüedad mínima", "bases"), new Opcion("con garantía de fábrica", "garantia")),
                 new Hueco(". El requisito de los diez años apareció en una adenda publicada el ", 0,
-                    new Opcion("viernes a las 23:58", "portal"), new Opcion("miércoles, con tiempo"), new Opcion("lunes a las 9:00")),
+                    new Opcion("viernes a las 23:58", "portal"), new Opcion("miércoles, con tiempo"), new Opcion("lunes a las 9:00", "portal")),
                 new Hueco(", aunque el comité ya había respondido en las consultas que ", 1,
-                    new Opcion("el horno debía ser nuevo"), new Opcion("no se exigiría antigüedad mínima", "consultas"), new Opcion("no había consultas")),
+                    new Opcion("el horno debía ser nuevo"), new Opcion("no se exigiría antigüedad mínima", "consultas"), new Opcion("la antigüedad era obligatoria", "descalificacion")),
                 new Hueco(". Salcedo favoreció a Imperial porque es ", 2,
-                    new Opcion("el mejor postor"), new Opcion("proveedor de siempre"), new Opcion("compadre de su dueño", "invitacion")),
+                    new Opcion("el mejor postor"), new Opcion("un proveedor con experiencia", "imperial"), new Opcion("compadre de su dueño", "invitacion")),
                 new Hueco(", y la orden de usar la adenda vino de ", 1,
-                    new Opcion("la Especialista Mendoza"), new Opcion("el Archivo Central", "correo"), new Opcion("Doña Teodora"))),
+                    new Opcion("la Especialista Mendoza", "consultas"), new Opcion("el Archivo Central", "correo"), new Opcion("Doña Teodora"), new Opcion("Don Fortunato", "invitacion"))),
             vademecum: new[]
             {
                 new EntradaDeVademecum("Bases del proceso", "Son las reglas de la compra. Todos los postores compiten con las mismas bases, publicadas en el portal."),

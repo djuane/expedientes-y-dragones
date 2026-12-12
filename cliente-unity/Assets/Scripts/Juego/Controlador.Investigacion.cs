@@ -237,12 +237,17 @@ namespace Expedientia.Cliente
             var fondo = Ui.Panel(_raiz, "Expediente", new Color(0, 0, 0, 0.85f)).Anclar(0, 0, 1, 1);
             Ui.Texto(Ui.Vacio(fondo, "T").Anclar(0.04f, 0.9f, 0.96f, 0.97f), alElegir == null ? "EXPEDIENTE DEL CASO" : "¿QUÉ PRUEBA PRESENTAS?", 52, Ui.Dorado, TextAnchor.MiddleCenter, FontStyle.Bold);
             var lista = alElegir == null ? p.Obtenidas : p.Presentables;
-            var alto = Math.Min(0.11f, 0.78f / Math.Max(1, lista.Count));
+            // Con muchas pruebas (casos 2 y 3) se usan dos columnas para que las descripciones sigan legibles.
+            var columnas = lista.Count > 7 ? 2 : 1;
+            var filas = (lista.Count + columnas - 1) / columnas;
+            var alto = Math.Min(0.11f * columnas, 0.78f / Math.Max(1, filas));
+            var ancho = 0.92f / columnas;
             for (var i = 0; i < lista.Count; i++)
             {
                 var pr = lista[i];
-                var arriba = 0.89f - i * alto;
-                var zona = Ui.Vacio(fondo, "P" + i).Anclar(0.04f, arriba - alto, 0.96f, arriba, 4);
+                int f = i / columnas, c = i % columnas;
+                var arriba = 0.89f - f * alto;
+                var zona = Ui.Vacio(fondo, "P" + i).Anclar(0.04f + c * ancho, arriba - alto, 0.04f + (c + 1) * ancho, arriba, 4);
                 var color = pr.Viciada ? Ui.Hex("#B9A98A") : pr.Presentable ? Ui.Pergamino : Ui.Hex("#C9D6E8");
                 var b = Ui.Boton(zona, "", () =>
                 {
