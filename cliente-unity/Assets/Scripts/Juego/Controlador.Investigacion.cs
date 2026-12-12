@@ -23,6 +23,46 @@ namespace Expedientia.Cliente
         private int _linea;
         private readonly HashSet<string> _lugaresVistos = new HashSet<string>();
         private List<Pregunta>? _banco;
+        private int[] _teoria = Array.Empty<int>();
+
+        // ───────────────────────────── Avance entre casos ─────────────────────────────
+
+        private static string ClaveEstrellas(string casoId) => "inv-estrellas-" + casoId;
+        private static int MejoresEstrellas(string casoId) => PlayerPrefs.GetInt(ClaveEstrellas(casoId), 0);
+
+        /// <summary>Un caso se abre al ganar el anterior; el primero siempre está abierto.</summary>
+        private static bool CasoAbierto(int indice) => indice == 0 || MejoresEstrellas(CasosDeInvestigacion.Todos[indice - 1].Id) > 0;
+
+        /// <summary>El primer caso abierto que falta ganar; si ya ganó todos, el que tiene menos estrellas.</summary>
+        private static string SiguienteCaso()
+        {
+            var todos = CasosDeInvestigacion.Todos;
+            for (var i = 0; i < todos.Count; i++)
+                if (CasoAbierto(i) && MejoresEstrellas(todos[i].Id) == 0) return todos[i].Id;
+            return todos.OrderBy(c => MejoresEstrellas(c.Id)).ThenBy(c => c.Numero).First().Id;
+        }
+
+        private void MostrarCasos()
+        {
+            var fondo = Ui.Panel(_raiz, "Casos", new Color(0, 0, 0, 0.88f)).Anclar(0, 0, 1, 1);
+            Ui.Texto(Ui.Vacio(fondo, "T").Anclar(0.04f, 0.86f, 0.96f, 0.95f), "CASOS DEL ESTUDIO", 62, Ui.Dorado, TextAnchor.MiddleCenter, FontStyle.Bold).ConSombra(4);
+            var todos = CasosDeInvestigacion.Todos;
+            for (var i = 0; i < todos.Count; i++)
+            {
+                var c = todos[i];
+                var abierto = CasoAbierto(i);
+                var est = MejoresEstrellas(c.Id);
+                var arriba = 0.83f - i * 0.21f;
+                var texto = abierto
+                    ? $"Caso {c.Numero}: {c.Titulo}   {(est > 0 ? new string('★', est) + new string('☆', 3 - est) : "nuevo")}\n{c.Premisa}"
+                    : $"Caso {c.Numero}: ???\nGana el caso {c.Numero - 1} para abrirlo.";
+                var id = c.Id;
+                Ui.Boton(Ui.Vacio(fondo, "C" + i).Anclar(0.05f, arriba - 0.19f, 0.95f, arriba, 4), texto,
+                    () => { if (!abierto) return; Destroy(fondo.gameObject); _ = EmpezarInvestigacion(id); },
+                    abierto ? Ui.Pergamino : Ui.Tinta, abierto ? Ui.Noche : new Color(1, 1, 1, 0.5f), 30);
+            }
+            Ui.Boton(Ui.Vacio(fondo, "X").Anclar(0.3f, 0.04f, 0.7f, 0.11f, 4), "Volver", () => Destroy(fondo.gameObject), Ui.Tinta, Ui.Pergamino, 34);
+        }
 
         // ───────────────────────────── Inicio ─────────────────────────────
 
@@ -37,6 +77,7 @@ namespace Expedientia.Cliente
                 _lugar = "estudio";
                 _linea = 0;
                 _lugaresVistos.Clear();
+                _teoria = _inv.Caso.Teoria == null ? Array.Empty<int>() : _inv.Caso.Teoria.Huecos.Select(_ => -1).ToArray();
                 foreach (var l in _inv.LugaresAbiertos) _lugaresVistos.Add(l.Id);
                 Sonido.Musica(false);
                 PintarInvestigacion();
@@ -66,7 +107,7 @@ namespace Expedientia.Cliente
             Ui.Panel(escena, "Velo", new Color(0, 0, 0, 0.35f)).Anclar(0, 0, 1, 1);
             var cab = Ui.Panel(_raiz, "Cabecera", new Color(0.06f, 0.05f, 0.1f, 0.85f)).Anclar(0, 0.925f, 1, 1);
             Ui.Texto(Ui.Vacio(cab, "T").Anclar(0.03f, 0.45f, 0.7f, 1), $"Caso {p.Caso.Numero}: {p.Caso.Titulo}", 38, Ui.Dorado, TextAnchor.MiddleLeft, FontStyle.Bold);
-            Ui.Texto(Ui.Vacio(cab, "S").Anclar(0.03f, 0, 0.7f, 0.5f), "Investigación · la audiencia es a las 5 p. m.", 26, Ui.Pergamino, TextAnchor.MiddleLeft, FontStyle.Italic);
+            Ui.Texto(Ui.Vacio(cab, "S").Anclar(0.03f, 0, 0.7f, 0.5f), $"Investigación · la audiencia es a las {Hora(p.Caso.HoraDeInicio + p.Caso.HorasDePlazo)}", 26, Ui.Pergamino, TextAnchor.MiddleLeft, FontStyle.Italic);
             Ui.Texto(Ui.Vacio(cab, "H").Anclar(0.7f, 0.1f, 0.97f, 0.9f), $"⏱ {p.HorasRestantes} h\n{Relojes(p.HorasRestantes, p.Caso.HorasDePlazo)}", 30,
                 p.HorasRestantes <= 2 ? Ui.Carmesi : Ui.Dorado, TextAnchor.MiddleRight, FontStyle.Bold);
 
@@ -109,10 +150,15 @@ namespace Expedientia.Cliente
 
             // Barra inferior.
             var barra = Ui.Vacio(_raiz, "Barra").Anclar(0.02f, 0.015f, 0.98f, 0.14f);
-            Ui.Boton(Ui.Vacio(barra, "Exp").Anclar(0, 0, 0.32f, 1, 5), $"Expediente\n({p.Obtenidas.Count})", () => MostrarExpediente(null), Ui.Tinta, Ui.Pergamino, 30);
-            Ui.Boton(Ui.Vacio(barra, "Lion").Anclar(0.34f, 0, 0.64f, 1, 5), $"Pista de Lion\n({p.PistasDeLionRestantes})", () => _ = PistaDeLion(), Ui.Tinta, Ui.Pergamino, 30);
-            Ui.Boton(Ui.Vacio(barra, "Aud").Anclar(0.66f, 0, 1, 1, 5), "Armar escrito\ny AUDIENCIA ▶", () => MostrarEscrito(), Ui.Carmesi, Ui.Pergamino, 30);
+            Ui.Boton(Ui.Vacio(barra, "Exp").Anclar(0, 0, 0.24f, 1, 5), $"Expediente\n({p.Obtenidas.Count})", () => MostrarExpediente(null), Ui.Tinta, Ui.Pergamino, 28);
+            Ui.Boton(Ui.Vacio(barra, "Lion").Anclar(0.25f, 0, 0.49f, 1, 5), $"Pista de\nLion ({p.PistasDeLionRestantes})", () => _ = PistaDeLion(), Ui.Tinta, Ui.Pergamino, 28);
+            if (p.Caso.Teoria != null)
+                Ui.Boton(Ui.Vacio(barra, "Teo").Anclar(0.5f, 0, 0.74f, 1, 5), p.TeoriaSolida ? "Teoría\nsólida ★" : "Teoría\ndel caso", () => MostrarTeoria(),
+                    p.TeoriaSolida ? Ui.Hex("#2F6B2F") : Ui.Aliado, Ui.Pergamino, 28);
+            Ui.Boton(Ui.Vacio(barra, "Aud").Anclar(p.Caso.Teoria != null ? 0.75f : 0.5f, 0, 1, 1, 5), "Escrito y\nAUDIENCIA ▶", () => MostrarEscrito(), Ui.Carmesi, Ui.Pergamino, 28);
         }
+
+        private static string Hora(int h) => h < 12 ? $"{h} a. m." : h == 12 ? "12 m." : $"{h - 12} p. m.";
 
         private static string Relojes(int quedan, int total) => new string('●', Math.Max(0, quedan)) + new string('○', Math.Max(0, total - quedan));
 
@@ -129,7 +175,7 @@ namespace Expedientia.Cliente
                 PintarInvestigacion();
                 if (r.SeAcaboElPlazo)
                 {
-                    await Dialogo(Guion.Gonzabio, "¡Son las cinco! Se acabó el tiempo. Armemos el escrito con lo que tenemos y a la audiencia.");
+                    await Dialogo(Guion.Gonzabio, $"¡Son las {Hora(_inv.Caso.HoraDeInicio + _inv.Caso.HorasDePlazo)}! Se acabó el tiempo. Armemos el escrito con lo que tenemos y a la audiencia.");
                     _saltarDialogos = false;
                     MostrarEscrito();
                 }
@@ -191,12 +237,17 @@ namespace Expedientia.Cliente
             var fondo = Ui.Panel(_raiz, "Expediente", new Color(0, 0, 0, 0.85f)).Anclar(0, 0, 1, 1);
             Ui.Texto(Ui.Vacio(fondo, "T").Anclar(0.04f, 0.9f, 0.96f, 0.97f), alElegir == null ? "EXPEDIENTE DEL CASO" : "¿QUÉ PRUEBA PRESENTAS?", 52, Ui.Dorado, TextAnchor.MiddleCenter, FontStyle.Bold);
             var lista = alElegir == null ? p.Obtenidas : p.Presentables;
-            var alto = Math.Min(0.11f, 0.78f / Math.Max(1, lista.Count));
+            // Con muchas pruebas (casos 2 y 3) se usan dos columnas para que las descripciones sigan legibles.
+            var columnas = lista.Count > 7 ? 2 : 1;
+            var filas = (lista.Count + columnas - 1) / columnas;
+            var alto = Math.Min(0.11f * columnas, 0.78f / Math.Max(1, filas));
+            var ancho = 0.92f / columnas;
             for (var i = 0; i < lista.Count; i++)
             {
                 var pr = lista[i];
-                var arriba = 0.89f - i * alto;
-                var zona = Ui.Vacio(fondo, "P" + i).Anclar(0.04f, arriba - alto, 0.96f, arriba, 4);
+                int f = i / columnas, c = i % columnas;
+                var arriba = 0.89f - f * alto;
+                var zona = Ui.Vacio(fondo, "P" + i).Anclar(0.04f + c * ancho, arriba - alto, 0.04f + (c + 1) * ancho, arriba, 4);
                 var color = pr.Viciada ? Ui.Hex("#B9A98A") : pr.Presentable ? Ui.Pergamino : Ui.Hex("#C9D6E8");
                 var b = Ui.Boton(zona, "", () =>
                 {
@@ -207,7 +258,98 @@ namespace Expedientia.Cliente
                 Ui.Texto(Ui.Vacio(b.transform, "N").Anclar(0.03f, 0.5f, 0.97f, 0.97f), (pr.Presentable ? "" : "Pista: ") + pr.Nombre, 32, Ui.Carmesi, TextAnchor.MiddleLeft, FontStyle.Bold);
                 Ui.Texto(Ui.Vacio(b.transform, "D").Anclar(0.03f, 0.03f, 0.97f, 0.5f), pr.Descripcion, 22, Ui.Noche, TextAnchor.UpperLeft);
             }
-            Ui.Boton(Ui.Vacio(fondo, "C").Anclar(0.3f, 0.015f, 0.7f, 0.075f, 4), alElegir == null ? "Cerrar" : "Mejor no", () => Destroy(fondo.gameObject), Ui.Tinta, Ui.Pergamino, 34);
+            if (alElegir == null && p.Caso.Vademecum.Count > 0)
+            {
+                Ui.Boton(Ui.Vacio(fondo, "V").Anclar(0.04f, 0.015f, 0.48f, 0.075f, 4), "Vademécum", () => { Destroy(fondo.gameObject); MostrarVademecum(); }, Ui.Aliado, Ui.Pergamino, 34);
+                Ui.Boton(Ui.Vacio(fondo, "C").Anclar(0.52f, 0.015f, 0.96f, 0.075f, 4), "Cerrar", () => Destroy(fondo.gameObject), Ui.Tinta, Ui.Pergamino, 34);
+            }
+            else
+                Ui.Boton(Ui.Vacio(fondo, "C").Anclar(0.3f, 0.015f, 0.7f, 0.075f, 4), alElegir == null ? "Cerrar" : "Mejor no", () => Destroy(fondo.gameObject), Ui.Tinta, Ui.Pergamino, 34);
+        }
+
+        /// <summary>Reglas de ficción de Expedientia para este caso (como el almanaque que traían los juegos de detectives).</summary>
+        private void MostrarVademecum()
+        {
+            var v = _inv!.Caso.Vademecum;
+            var fondo = Ui.Panel(_raiz, "Vademecum", new Color(0, 0, 0, 0.88f)).Anclar(0, 0, 1, 1);
+            Ui.Texto(Ui.Vacio(fondo, "T").Anclar(0.04f, 0.9f, 0.96f, 0.97f), "VADEMÉCUM DE EXPEDIENTIA", 50, Ui.Dorado, TextAnchor.MiddleCenter, FontStyle.Bold);
+            var carta = Ui.PanelRedondeado(fondo, "Carta", Ui.Pergamino).Anclar(0.04f, 0.14f, 0.96f, 0.89f);
+            var alto = 0.84f / Math.Max(1, v.Count);
+            for (var i = 0; i < v.Count; i++)
+            {
+                var arriba = 0.97f - i * alto;
+                Ui.Texto(Ui.Vacio(carta, "N" + i).Anclar(0.04f, arriba - alto * 0.3f, 0.96f, arriba), v[i].Titulo, 34, Ui.Carmesi, TextAnchor.MiddleLeft, FontStyle.Bold);
+                Ui.Texto(Ui.Vacio(carta, "D" + i).Anclar(0.04f, arriba - alto, 0.96f, arriba - alto * 0.3f), v[i].Texto, 28, Ui.Noche, TextAnchor.UpperLeft);
+            }
+            Ui.Texto(Ui.Vacio(carta, "Pie").Anclar(0.04f, 0.0f, 0.96f, 0.1f), "Reglas de ficción de la República de Expedientia. No son normas reales ni asesoría legal.", 22, Ui.Tinta, TextAnchor.MiddleCenter, FontStyle.Italic);
+            Ui.Boton(Ui.Vacio(fondo, "C").Anclar(0.3f, 0.03f, 0.7f, 0.11f, 4), "Cerrar", () => Destroy(fondo.gameObject), Ui.Tinta, Ui.Pergamino, 34);
+        }
+
+        // ───────────────────────────── Teoría del caso ─────────────────────────────
+
+        /// <summary>
+        /// Relato con huecos: cada hueco es un botón que rota entre las palabras ya descubiertas.
+        /// Comprobar cuesta una hora; si cuadra, el estudio entra a la audiencia con una objeción preparada.
+        /// </summary>
+        private void MostrarTeoria()
+        {
+            var p = _inv!;
+            var t = p.Caso.Teoria;
+            if (t == null) return;
+            var fondo = Ui.Panel(_raiz, "Teoria", new Color(0, 0, 0, 0.9f)).Anclar(0, 0, 1, 1);
+            Ui.Texto(Ui.Vacio(fondo, "T").Anclar(0.04f, 0.9f, 0.96f, 0.97f), "TEORÍA DEL CASO", 58, Ui.Dorado, TextAnchor.MiddleCenter, FontStyle.Bold).ConSombra(4);
+            Ui.Texto(Ui.Vacio(fondo, "S").Anclar(0.05f, 0.84f, 0.95f, 0.9f), p.TeoriaSolida
+                ? "★ Teoría sólida. Entran a la audiencia con una objeción preparada."
+                : "Toca cada hueco para elegir. Solo aparecen las palabras que ya descubrieron. Comprobar cuesta 1 h.", 28, Ui.Pergamino, TextAnchor.MiddleCenter, FontStyle.Italic);
+            var alto = 0.66f / t.Huecos.Count;
+            for (var i = 0; i < t.Huecos.Count; i++)
+            {
+                var indice = i;
+                var h = t.Huecos[i];
+                var arriba = 0.83f - i * alto;
+                Ui.Texto(Ui.Vacio(fondo, "A" + i).Anclar(0.05f, arriba - alto * 0.45f, 0.95f, arriba), h.Antes.Trim(' ', '.', ','), 28, Ui.Pergamino, TextAnchor.LowerLeft);
+                var disponibles = p.OpcionesDisponibles(i);
+                if (p.TeoriaSolida) _teoria[i] = h.Correcta;
+                else if (_teoria[i] >= 0 && !disponibles.Contains(_teoria[i])) _teoria[i] = -1;
+                var elegido = _teoria[i] >= 0 ? h.Opciones[_teoria[i]].Texto : "[ toca para elegir ]";
+                Ui.Boton(Ui.Vacio(fondo, "H" + i).Anclar(0.08f, arriba - alto * 0.95f, 0.92f, arriba - alto * 0.48f, 2), elegido, () =>
+                {
+                    if (p.TeoriaSolida || disponibles.Count == 0) return;
+                    var pos = disponibles.ToList().IndexOf(_teoria[indice]);
+                    _teoria[indice] = disponibles[(pos + 1) % disponibles.Count];
+                    Sonido.Tocar("paso", 1.2f, 0.4f);
+                    Destroy(fondo.gameObject);
+                    MostrarTeoria();
+                }, _teoria[i] >= 0 ? Ui.Pergamino : Ui.Tinta, _teoria[i] >= 0 ? Ui.Noche : Ui.Dorado, 30);
+            }
+            var completa = _teoria.All(x => x >= 0);
+            if (!p.TeoriaSolida)
+                Ui.Boton(Ui.Vacio(fondo, "Ok").Anclar(0.05f, 0.04f, 0.6f, 0.12f, 4), completa ? "COMPROBAR (1 h)" : "Faltan huecos",
+                    () => { if (completa && p.HorasRestantes >= 1) { Destroy(fondo.gameObject); _ = ComprobarTeoria(); } else Anotar(completa ? "No alcanza el tiempo." : "Llenen todos los huecos."); },
+                    completa ? Ui.Carmesi : Ui.Tinta, Ui.Pergamino, 34);
+            Ui.Boton(Ui.Vacio(fondo, "C").Anclar(p.TeoriaSolida ? 0.3f : 0.62f, 0.04f, p.TeoriaSolida ? 0.7f : 0.95f, 0.12f, 4), "Cerrar", () => { Destroy(fondo.gameObject); PintarInvestigacion(); }, Ui.Tinta, Ui.Pergamino, 34);
+        }
+
+        private async Task ComprobarTeoria()
+        {
+            if (_ocupado || _inv == null) return;
+            _ocupado = true;
+            try
+            {
+                var r = _inv.ComprobarTeoria(_teoria);
+                if (_inv.TeoriaSolida) await Sello("¡TEORÍA SÓLIDA!", Ui.Dorado, "fundado");
+                else Sonido.Tocar("improcedente", 1f, 0.5f);
+                await Decir(r.Lineas);
+                PintarInvestigacion();
+                if (r.SeAcaboElPlazo)
+                {
+                    await Dialogo(Guion.Gonzabio, "¡Se acabó el tiempo! Armemos el escrito con lo que tenemos y a la audiencia.");
+                    _saltarDialogos = false;
+                    MostrarEscrito();
+                }
+            }
+            catch (InvalidOperationException ex) { Anotar(ex.Message); }
+            finally { _ocupado = false; }
         }
 
         // ───────────────────────────── Escrito ─────────────────────────────
@@ -219,6 +361,9 @@ namespace Expedientia.Cliente
             var fondo = Ui.Panel(_raiz, "Escrito", new Color(0, 0, 0, 0.88f)).Anclar(0, 0, 1, 1);
             Ui.Texto(Ui.Vacio(fondo, "T").Anclar(0.04f, 0.86f, 0.96f, 0.95f), "ARMAR EL ESCRITO", 62, Ui.Dorado, TextAnchor.MiddleCenter, FontStyle.Bold).ConSombra(4);
             var faltan = p.HorasRestantes > 0 ? $"Les quedan {p.HorasRestantes} h para seguir investigando. " : "";
+            if (p.PruebasQueFaltan > 0)
+                Ui.Texto(Ui.PanelRedondeado(fondo, "Aviso", Ui.Tinta).Anclar(0.06f, 0.15f, 0.94f, 0.2f),
+                    $"Lion: «Me late que nos faltan {p.PruebasQueFaltan} {(p.PruebasQueFaltan == 1 ? "prueba importante" : "pruebas importantes")}.»", 28, Ui.Dorado, TextAnchor.MiddleCenter, FontStyle.Italic);
             Ui.Texto(Ui.Vacio(fondo, "S").Anclar(0.06f, 0.78f, 0.94f, 0.86f), faltan + "¿Qué le pide el escrito al juzgado?", 34, Ui.Pergamino, TextAnchor.MiddleCenter, FontStyle.Italic);
             for (var i = 0; i < p.Caso.Pretensiones.Count; i++)
             {
@@ -261,7 +406,7 @@ namespace Expedientia.Cliente
 
             var cab = Ui.Panel(_raiz, "Cabecera", new Color(0.06f, 0.05f, 0.1f, 0.85f)).Anclar(0, 0.925f, 1, 1);
             Ui.Texto(Ui.Vacio(cab, "T").Anclar(0.03f, 0.45f, 0.65f, 1), $"Testimonio {p.IndiceTestimonio + 1} de {p.Caso.Testimonios.Count}", 36, Ui.Dorado, TextAnchor.MiddleLeft, FontStyle.Bold);
-            Ui.Texto(Ui.Vacio(cab, "S").Anclar(0.03f, 0, 0.65f, 0.5f), t.Titulo, 28, Ui.Pergamino, TextAnchor.MiddleLeft, FontStyle.Italic);
+            Ui.Texto(Ui.Vacio(cab, "S").Anclar(0.03f, 0, 0.65f, 0.5f), t.Titulo + (p.ObjecionPreparada ? "  · objeción preparada" : ""), 28, Ui.Pergamino, TextAnchor.MiddleLeft, FontStyle.Italic);
             Ui.Texto(Ui.Vacio(cab, "C").Anclar(0.62f, 0.1f, 0.97f, 0.9f), $"Credibilidad\n{new string('♦', p.Credibilidad)}{new string('◇', PartidaDeInvestigacion.CredibilidadMaxima - p.Credibilidad)}",
                 30, p.Credibilidad <= 2 ? Ui.Carmesi : Ui.Dorado, TextAnchor.MiddleRight, FontStyle.Bold);
 
@@ -280,7 +425,24 @@ namespace Expedientia.Cliente
             Ui.Boton(Ui.Vacio(nav, "Ant").Anclar(0, 0, 0.3f, 1, 4), "◀ Anterior", () => { _linea = (_linea - 1 + t.Lineas.Count) % t.Lineas.Count; PintarAudiencia(); }, Ui.Tinta, Ui.Pergamino, 32);
             Ui.Boton(Ui.Vacio(nav, "Rep").Anclar(0.32f, 0, 0.68f, 1, 4), "Repreguntar", () => _ = Repreguntar(), Ui.Aliado, Ui.Pergamino, 32);
             Ui.Boton(Ui.Vacio(nav, "Sig").Anclar(0.7f, 0, 1, 1, 4), "Siguiente ▶", () => { _linea = (_linea + 1) % t.Lineas.Count; PintarAudiencia(); }, Ui.Tinta, Ui.Pergamino, 32);
-            Ui.Boton(Ui.Vacio(_raiz, "Presentar").Anclar(0.08f, 0.03f, 0.92f, 0.15f, 4), "¡PRESENTAR PRUEBA!", () => MostrarExpediente(pr => _ = Presentar(pr)), Ui.Carmesi, Ui.Pergamino, 50);
+            Ui.Boton(Ui.Vacio(_raiz, "Presentar").Anclar(0.03f, 0.03f, 0.7f, 0.15f, 4), "¡PRESENTAR PRUEBA!", () => MostrarExpediente(pr => _ = Presentar(pr)), Ui.Carmesi, Ui.Pergamino, 44);
+            Ui.Boton(Ui.Vacio(_raiz, "Lion").Anclar(0.72f, 0.03f, 0.97f, 0.15f, 4), $"Lion\n({p.PistasDeLionRestantes})", () => _ = PistaEnAudiencia(), Ui.Tinta, Ui.Pergamino, 30);
+        }
+
+        /// <summary>Lion señala la frase que no cuadra (gasta una de sus tres pistas del caso).</summary>
+        private async Task PistaEnAudiencia()
+        {
+            if (_ocupado || _inv == null) return;
+            _ocupado = true;
+            try
+            {
+                var r = _inv.PedirPistaEnAudiencia();
+                if (r.FraseSenalada is int i) _linea = i;
+                PintarAudiencia();
+                await Decir(r.Lineas);
+                PintarAudiencia();
+            }
+            finally { _ocupado = false; }
         }
 
         private async Task Repreguntar()
@@ -308,6 +470,7 @@ namespace Expedientia.Cliente
                 else
                 {
                     await Sello("¡NO HA LUGAR!", Ui.Carmesi, "improcedente");
+                    if (r.Salvado) await Sello("¡OBJECIÓN PREPARADA!", Ui.Aliado, "sello");
                     await Decir(r.Lineas);
                 }
                 PintarAudiencia();
@@ -378,6 +541,9 @@ namespace Expedientia.Cliente
         {
             var p = _inv!;
             FuenteLocal.GuardarEstudio(p.Estudio);
+            if (p.Estrellas > MejoresEstrellas(p.Caso.Id)) { PlayerPrefs.SetInt(ClaveEstrellas(p.Caso.Id), p.Estrellas); PlayerPrefs.Save(); }
+            var indice = CasosDeInvestigacion.Todos.ToList().FindIndex(c => c.Id == p.Caso.Id);
+            var siguiente = indice + 1 < CasosDeInvestigacion.Todos.Count && CasoAbierto(indice + 1) ? CasosDeInvestigacion.Todos[indice + 1] : null;
             Ui.Limpiar(_raiz);
             Ui.Imagen(Ui.Vacio(_raiz, "Sala").Anclar(0, 0, 1, 1), "Fondo", Arte.Sprite("escena-audiencia"), false).color = new Color(1, 1, 1, 0.3f);
             var fundado = p.Fundado == true;
@@ -391,12 +557,15 @@ namespace Expedientia.Cliente
             Ui.Texto(Ui.Vacio(carta, "E").Anclar(0.04f, 0.47f, 0.96f, 0.58f), fundado ? new string('★', p.Estrellas) + new string('☆', 3 - p.Estrellas) : "Sin estrellas", 64, Ui.Dorado, TextAnchor.MiddleCenter, FontStyle.Bold);
             var est = p.Estudio;
             Ui.Texto(Ui.Vacio(carta, "H").Anclar(0.04f, 0.3f, 0.96f, 0.47f),
-                $"Errores: {p.Errores} · horas que sobraron: {p.HorasRestantes}\nHonorarios: S/ {p.Honorarios} · Experiencia: {p.Experiencia}\nTu estudio: nivel {est.Nivel} · {est.ExpedientesCerrados} {(est.ExpedientesCerrados == 1 ? "caso ganado" : "casos ganados")}", 32, Ui.Noche);
-            var consejo = fundado ? (p.Estrellas < 3 ? "Para 3 estrellas: gana sin presentar pruebas equivocadas y pidiendo lo correcto en el escrito." : "Caso perfecto. Lion ya está leyendo el siguiente expediente…")
+                $"Errores: {p.Errores} · horas que sobraron: {p.HorasRestantes}\nHonorarios: S/ {p.Honorarios} · Experiencia: {p.Experiencia}\nTu estudio: {est.Rango} · nivel {est.Nivel} · {est.ExpedientesCerrados} {(est.ExpedientesCerrados == 1 ? "caso ganado" : "casos ganados")}{(est.ProximoRango is { } r ? $" · {r.Nombre} en {r.Faltan}" : "")}", 30, Ui.Noche);
+            var consejo = fundado ? (p.Estrellas < 3 ? "Para 3 estrellas: gana sin presentar pruebas equivocadas y pidiendo lo correcto en el escrito. La teoría del caso te da una objeción de reserva." : "Caso perfecto. Lion ya está leyendo el siguiente expediente…")
                 : "Consejo: escucha las repreguntas y pide pistas a Lion. Cada testimonio se rompe con una prueba del expediente.";
             Ui.Texto(Ui.Vacio(carta, "L").Anclar(0.04f, 0.16f, 0.96f, 0.3f), consejo, 28, Ui.Tinta, TextAnchor.MiddleCenter, FontStyle.Italic);
             Ui.Boton(Ui.Vacio(carta, "V").Anclar(0.04f, 0.03f, 0.48f, 0.14f, 4), "Al estudio", () => { _inv = null; MostrarMenu(); }, Ui.Tinta, Ui.Pergamino, 36);
-            Ui.Boton(Ui.Vacio(carta, "Otra").Anclar(0.52f, 0.03f, 0.96f, 0.14f, 4), fundado ? "JUGAR DE NUEVO" : "REINTENTAR", () => _ = EmpezarInvestigacion(p.Caso.Id), Ui.Carmesi, Ui.Pergamino, 36);
+            if (fundado && siguiente != null)
+                Ui.Boton(Ui.Vacio(carta, "Otra").Anclar(0.52f, 0.03f, 0.96f, 0.14f, 4), $"CASO {siguiente.Numero} ▶", () => _ = EmpezarInvestigacion(siguiente.Id), Ui.Carmesi, Ui.Pergamino, 36);
+            else
+                Ui.Boton(Ui.Vacio(carta, "Otra").Anclar(0.52f, 0.03f, 0.96f, 0.14f, 4), fundado ? "JUGAR DE NUEVO" : "REINTENTAR", () => _ = EmpezarInvestigacion(p.Caso.Id), Ui.Carmesi, Ui.Pergamino, 36);
             StartCoroutine(Aparecer(zona));
             Sonido.Tocar(fundado ? "victoria" : "derrota");
             if (fundado) Efectos.Confeti(160);

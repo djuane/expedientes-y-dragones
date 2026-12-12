@@ -5,10 +5,10 @@ using Expedientia.Logica.Expedientes;
 namespace Expedientia.Logica.Investigacion
 {
     /// <summary>
-    /// Casos del modo investigación. Pasan en la República de Expedientia, un país inventado: sus horarios y reglamentos
+    /// Casos del modo investigación (el 2 y el 3 están en Caso2.cs y Caso3.cs). Pasan en la República de Expedientia, un país inventado: sus horarios y reglamentos
     /// son de ficción y no explican normas reales ni son asesoría legal. Lo jurídico real va en las pruebas jurídicas verificadas.
     /// </summary>
-    public static class CasosDeInvestigacion
+    public static partial class CasosDeInvestigacion
     {
         public const string Bermudez = "Lic. Bermúdez";
         public const string Tecnico = "Jhony, el técnico";
@@ -22,9 +22,9 @@ namespace Expedientia.Logica.Investigacion
         public static readonly CasoDeInvestigacion EscritoFantasma = new CasoDeInvestigacion(
             "escrito-fantasma", 1, "El escrito fantasma",
             "El cliente apeló el último día, antes del cierre. Ahora dicen que llegó tarde y que perdió el juicio.",
-            horas: 9,
+            horas: 10,
             introduccion: Ls(
-                L(N, "Expedientia, lunes, 8:00 a. m. La audiencia es a las 5 de la tarde. El estudio tiene nueve horas."),
+                L(N, "Expedientia, lunes, 7:00 a. m. La audiencia es a las 5 de la tarde. El estudio tiene diez horas."),
                 L(C, "Doctor, yo presenté mi apelación el último día, antes de que cerraran. ¡Lo juro por mi madre!"),
                 L(C, "Ahora dicen que llegó al día siguiente y que perdí el juicio. Tenía el cargo… bueno, lo tenía hasta el lunes."),
                 L(G, "Aquí está la resolución: «improcedente por extemporánea». Según el sistema, el escrito ingresó a las 9:10 del día siguiente."),
@@ -216,9 +216,31 @@ namespace Expedientia.Logica.Investigacion
                 L(V, "El estudio no ha acreditado su versión. La apelación sigue siendo improcedente. Se levanta la audiencia."),
                 L(C, "¿Y ahora qué hago, doctor?"),
                 L(G, "Nos faltaron pruebas. La próxima vez, más calle y menos café."),
-                L(Li, "Volvamos a empezar. Esta vez sabemos dónde mirar.")));
+                L(Li, "Volvamos a empezar. Esta vez sabemos dónde mirar.")),
+            teoria: new TeoriaDelCaso(".",
+                new Hueco("El cliente presentó la apelación el viernes a las ", 1,
+                    new Opcion("9:10 del lunes", "resolucion"), new Opcion("16:55", "cargo"), new Opcion("16:40", "bitacora"), new Opcion("16:30")),
+                new Hueco(", dentro del horario que, según el aviso, llegaba hasta las ", 2,
+                    new Opcion("16:30"), new Opcion("17:35", "bitacora"), new Opcion("17:00", "aviso"), new Opcion("18:00")),
+                new Hueco(". A esa hora el sistema ", 0,
+                    new Opcion("estaba caído", "bitacora"), new Opcion("funcionaba perfectamente"), new Opcion("registraba los ingresos con normalidad", "resolucion")),
+                new Hueco(", y Rosita selló a mano con el sello que esa mañana le entregó ", 1,
+                    new Opcion("el técnico", "bitacora"), new Opcion("Bermúdez", "cuaderno"), new Opcion("Don Eusebio", "bono"), new Opcion("el Coimero", "constancia"), new Opcion("nadie: lo tenía guardado")),
+                new Hueco(". El escrito se registró el lunes porque Bermúdez lo ordenó para cobrar ", 2,
+                    new Opcion("horas extras"), new Opcion("una comisión del Coimero", "constancia"), new Opcion("el bono de cero incidencias", "memorando"), new Opcion("un premio por atender rápido", "bono"))),
+            vademecum: new[]
+            {
+                new EntradaDeVademecum("Horario de Mesa de Partes", "Las ventanillas atienden de 8:00 a 17:00, salvo aviso distinto de la Jefatura pegado en la ventanilla."),
+                new EntradaDeVademecum("Cargo de recepción", "Copia sellada que prueba cuándo se entregó un escrito. Vale la fecha y la hora del sello, no la del sistema."),
+                new EntradaDeVademecum("Caída del sistema", "Si el sistema se cae, la ventanilla recibe en papel y sella a mano. Lo recibido vale con la fecha del sello."),
+                new EntradaDeVademecum("Apelación", "Se presenta dentro del plazo. La presentada fuera de plazo es improcedente por extemporánea."),
+            },
+            horaDeInicio: 7);
 
-        public static readonly IReadOnlyList<CasoDeInvestigacion> Todos = new[] { EscritoFantasma };
+        private static IReadOnlyList<CasoDeInvestigacion>? _todos;
+
+        /// <summary>Los casos en el orden en que se juegan.</summary>
+        public static IReadOnlyList<CasoDeInvestigacion> Todos => _todos ??= new[] { EscritoFantasma, PlazoEnLlamas, BuenaProImposible };
 
         public static CasoDeInvestigacion Buscar(string id) => Todos.First(c => c.Id == id);
     }
