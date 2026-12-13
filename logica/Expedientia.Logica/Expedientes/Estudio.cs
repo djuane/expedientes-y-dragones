@@ -59,6 +59,24 @@ namespace Expedientia.Logica.Expedientes
         /// <summary>El próximo desbloqueo por ganar, o null si ya los tiene todos.</summary>
         public DatosDesbloqueo? Proximo => Desbloqueos.FirstOrDefault(d => ExpedientesCerrados < d.ExpedientesNecesarios);
 
+        /// <summary>Rangos del estudio, de practicante a socio, por casos ganados (meta visible entre partidas).</summary>
+        public static readonly IReadOnlyList<(int Casos, string Nombre)> Rangos = new[]
+        {
+            (0, "Practicante"), (1, "Asociado junior"), (3, "Asociado"), (6, "Asociado senior"), (10, "Socio"),
+        };
+
+        public string Rango => Rangos.Last(r => ExpedientesCerrados >= r.Casos).Nombre;
+
+        /// <summary>El próximo rango y cuántos casos ganados faltan; null si ya es socio.</summary>
+        public (string Nombre, int Faltan)? ProximoRango
+        {
+            get
+            {
+                foreach (var r in Rangos) if (ExpedientesCerrados < r.Casos) return (r.Nombre, r.Casos - ExpedientesCerrados);
+                return null;
+            }
+        }
+
         public static int ExperienciaParaNivel(int nivel) => UmbralesDeNivel[nivel - 1];
 
         internal void CambiarReputacion(int delta) => Reputacion = Math.Max(0, Math.Min(100, Reputacion + delta));

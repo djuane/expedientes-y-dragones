@@ -103,8 +103,8 @@ namespace Expedientia.Cliente
             else MostrarMenu();
         }
 
-        /// <summary>Partida rápida: el caso de investigación, sin conexión.</summary>
-        private Task JugarYa() => EmpezarInvestigacion();
+        /// <summary>Partida rápida: el siguiente caso de investigación por ganar, sin conexión.</summary>
+        private Task JugarYa() => EmpezarInvestigacion(SiguienteCaso());
 
         /// <summary>El modo de combate táctico anterior (v0.12), que queda como modo aparte.</summary>
         private Task JugarCombate()
@@ -135,12 +135,13 @@ namespace Expedientia.Cliente
             var acto = est.ExpedientesCerrados < 3 ? "Acto 1 · El primer caso" : "Acto 1 · Algo despierta en el Archivo Central";
             Ui.Texto(Ui.Vacio(_raiz, "Acto").Anclar(0.05f, 0.245f, 0.95f, 0.285f), acto, 40, Ui.Dorado, TextAnchor.MiddleCenter, FontStyle.Bold);
             Ui.Texto(Ui.Vacio(_raiz, "Estudio").Anclar(0.05f, 0.205f, 0.95f, 0.245f),
-                $"Tu estudio: nivel {est.Nivel} · reputación {est.Reputacion} · S/ {est.Honorarios} · {est.ExpedientesCerrados} {(est.ExpedientesCerrados == 1 ? "caso ganado" : "casos ganados")}\nInvestiga, junta pruebas y desmiente al testigo en la audiencia.", 28, Ui.Pergamino);
+                $"Tu estudio: {est.Rango} · nivel {est.Nivel} · reputación {est.Reputacion} · S/ {est.Honorarios} · {est.ExpedientesCerrados} {(est.ExpedientesCerrados == 1 ? "caso ganado" : "casos ganados")}\nInvestiga, junta pruebas y desmiente al testigo en la audiencia.", 28, Ui.Pergamino);
 
             Ui.Boton(Ui.Vacio(_raiz, "Jugar").Anclar(0.12f, 0.115f, 0.88f, 0.195f), "¡JUGAR YA!", () => _ = JugarYa(), Ui.Carmesi, Ui.Pergamino, 56);
-            Ui.Boton(Ui.Vacio(_raiz, "Preparar").Anclar(0.04f, 0.05f, 0.36f, 0.105f), "Modo combate", () => MostrarPreparacion(), Ui.Tinta, Ui.Pergamino, 30);
-            Ui.Boton(Ui.Vacio(_raiz, "Prologo").Anclar(0.37f, 0.05f, 0.65f, 0.105f), "Prólogo", () => _ = VerPrologo(), Ui.Tinta, Ui.Pergamino, 30);
-            Ui.Boton(Ui.Vacio(_raiz, "Sonido").Anclar(0.66f, 0.05f, 0.96f, 0.105f), Sonido.Silenciado ? "Sonido: no" : "Sonido: sí",
+            Ui.Boton(Ui.Vacio(_raiz, "Casos").Anclar(0.03f, 0.05f, 0.26f, 0.105f), "Casos", () => MostrarCasos(), Ui.Tinta, Ui.Pergamino, 30);
+            Ui.Boton(Ui.Vacio(_raiz, "Preparar").Anclar(0.27f, 0.05f, 0.51f, 0.105f), "Combate", () => MostrarPreparacion(), Ui.Tinta, Ui.Pergamino, 30);
+            Ui.Boton(Ui.Vacio(_raiz, "Prologo").Anclar(0.52f, 0.05f, 0.74f, 0.105f), "Prólogo", () => _ = VerPrologo(), Ui.Tinta, Ui.Pergamino, 30);
+            Ui.Boton(Ui.Vacio(_raiz, "Sonido").Anclar(0.75f, 0.05f, 0.97f, 0.105f), Sonido.Silenciado ? "Sonido: no" : "Sonido: sí",
                 () => { Sonido.Silenciado = !Sonido.Silenciado; MostrarMenu(); }, Ui.Tinta, Ui.Pergamino, 30);
             if (aviso != null) Ui.Texto(Ui.PanelRedondeado(_raiz, "Aviso", Ui.Carmesi).Anclar(0.05f, 0.30f, 0.95f, 0.36f), aviso, 30, Ui.Pergamino);
             Ui.Texto(Ui.Vacio(_raiz, "Pie").Anclar(0.04f, 0.0f, 0.96f, 0.045f),

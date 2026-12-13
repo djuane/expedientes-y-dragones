@@ -49,6 +49,12 @@ namespace Expedientia.Cliente
             "Lic. Bermúdez" => "tramitador",
             "Jhony, el técnico" => "usuario",
             "Doña Felícita" => "usuario",
+            "Sr. Cárdenas, el notificador" => "tramitador",
+            "Doña Pocha" => "usuario",
+            "La registradora" => "rosita",
+            "Ing. Salcedo" => "tramitador",
+            "Doña Teodora" => "usuario",
+            "Don Fortunato" => "coimero",
             _ => "narrador",
         });
 

@@ -96,6 +96,46 @@ namespace Expedientia.Logica.Investigacion
         public Pretension(string texto, bool correcta, LineaDeGuion[] comentario) { Texto = texto; Correcta = correcta; Comentario = comentario; }
     }
 
+    /// <summary>Una opción para un hueco de la teoría del caso. Solo aparece si el estudio tiene la prueba o pista que pide.</summary>
+    public sealed class Opcion
+    {
+        public string Texto { get; }
+        public string? Requiere { get; }
+        public Opcion(string texto, string? requiere = null) { Texto = texto; Requiere = requiere; }
+    }
+
+    /// <summary>Un hueco de la teoría del caso: el texto que va antes y las palabras posibles (una es la correcta).</summary>
+    public sealed class Hueco
+    {
+        public string Antes { get; }
+        public IReadOnlyList<Opcion> Opciones { get; }
+        public int Correcta { get; }
+        public Hueco(string antes, int correcta, params Opcion[] opciones)
+        {
+            if (correcta < 0 || correcta >= opciones.Length) throw new ArgumentOutOfRangeException(nameof(correcta));
+            Antes = antes; Correcta = correcta; Opciones = opciones;
+        }
+    }
+
+    /// <summary>
+    /// La teoría del caso: un relato con huecos que el estudio completa con lo que descubrió (como armar la «orden» de un detective).
+    /// Comprobarla cuesta una hora; el juego solo dice si está bien, si tiene uno o dos errores o si tiene más.
+    /// </summary>
+    public sealed class TeoriaDelCaso
+    {
+        public IReadOnlyList<Hueco> Huecos { get; }
+        public string Cierre { get; }
+        public TeoriaDelCaso(string cierre, params Hueco[] huecos) { Huecos = huecos; Cierre = cierre; }
+    }
+
+    /// <summary>Una entrada del vademécum del caso: reglas de ficción de Expedientia que el jugador puede consultar.</summary>
+    public sealed class EntradaDeVademecum
+    {
+        public string Titulo { get; }
+        public string Texto { get; }
+        public EntradaDeVademecum(string titulo, string texto) { Titulo = titulo; Texto = texto; }
+    }
+
     /// <summary>Un caso del modo investigación: lugares por recorrer con un plazo en horas y una audiencia para litigarlo.</summary>
     public sealed class CasoDeInvestigacion
     {
@@ -113,11 +153,16 @@ namespace Expedientia.Logica.Investigacion
         public IReadOnlyList<Testimonio> Testimonios { get; }
         public IReadOnlyList<LineaDeGuion> Victoria { get; }
         public IReadOnlyList<LineaDeGuion> Derrota { get; }
+        public TeoriaDelCaso? Teoria { get; }
+        public IReadOnlyList<EntradaDeVademecum> Vademecum { get; }
+        /// <summary>Hora del reloj a la que empieza la investigación (la audiencia es al acabarse el plazo).</summary>
+        public int HoraDeInicio { get; }
 
         public CasoDeInvestigacion(string id, int numero, string titulo, string premisa, int horas, LineaDeGuion[] introduccion,
             Prueba[] pruebas, string[] pruebasIniciales, Lugar[] lugares, Pretension[] pretensiones, LineaDeGuion[] antesDeLaAudiencia, Testimonio[] testimonios,
-            LineaDeGuion[] victoria, LineaDeGuion[] derrota)
+            LineaDeGuion[] victoria, LineaDeGuion[] derrota, TeoriaDelCaso? teoria = null, EntradaDeVademecum[]? vademecum = null, int horaDeInicio = 8)
         {
+            Teoria = teoria; Vademecum = vademecum ?? Array.Empty<EntradaDeVademecum>(); HoraDeInicio = horaDeInicio;
             Id = id; Numero = numero; Titulo = titulo; Premisa = premisa; HorasDePlazo = horas; Introduccion = introduccion;
             Pruebas = pruebas; PruebasIniciales = pruebasIniciales; Lugares = lugares; Pretensiones = pretensiones; AntesDeLaAudiencia = antesDeLaAudiencia;
             Testimonios = testimonios; Victoria = victoria; Derrota = derrota;
@@ -139,6 +184,18 @@ namespace Expedientia.Logica.Investigacion
                 if (r != null && !ids.Contains(r)) throw new ArgumentException($"Falta la prueba «{r}».");
             var horasClave = hallazgos.Where(h => h.Clave).Sum(h => h.Horas);
             if (horasClave > HorasDePlazo) throw new ArgumentException("Las pruebas clave no caben en el plazo.");
+            // Todo lo que se presenta para ganar tiene que salir de una acción clave (así Lion lo puede señalar).
+            var deClaves = new HashSet<string>(PruebasIniciales.Concat(hallazgos.Where(h => h.Clave && h.Da != null).Select(h => h.Da!)));
+            foreach (var c in Testimonios.SelectMany(t => t.Lineas).Select(l => l.Contradice).Where(c => c != null))
+                if (!deClaves.Contains(c!)) throw new ArgumentException($"La prueba «{c}» rompe un testimonio pero no sale de una acción clave.");
+            var obtenibles = new HashSet<string>(PruebasIniciales.Concat(hallazgos.Where(h => h.Da != null && !h.Atajo).Select(h => h.Da!)));
+            if (Teoria != null)
+                foreach (var h in Teoria.Huecos)
+                {
+                    foreach (var o in h.Opciones) if (o.Requiere != null && !ids.Contains(o.Requiere)) throw new ArgumentException($"Falta la prueba «{o.Requiere}».");
+                    var r = h.Opciones[h.Correcta].Requiere;
+                    if (r != null && !obtenibles.Contains(r)) throw new ArgumentException($"La respuesta de un hueco pide «{r}», que no se puede conseguir.");
+                }
         }
     }
 }
