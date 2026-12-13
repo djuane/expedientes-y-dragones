@@ -139,6 +139,8 @@ namespace Expedientia.Cliente
             var zona = Ui.Vacio(_raiz, "Acciones").Anclar(0.04f, 0.15f, 0.96f, 0.415f);
             if (acciones.Count == 0)
                 Ui.Texto(zona, "Aquí ya no queda nada por hacer. Prueben en otro lugar.", 32, Ui.Pergamino, TextAnchor.MiddleCenter, FontStyle.Italic);
+            else if (p.Caso.Numero == 1 && p.HorasRestantes == p.Caso.HorasDePlazo && acciones.Count <= 3)
+                Ui.Texto(Ui.Vacio(zona, "Tip").Anclar(0, 0, 1, 0.24f), "Toca un lugar y luego una acción. Cada acción cuesta horas; conversar en el estudio es gratis.", 26, Ui.Dorado, TextAnchor.MiddleCenter, FontStyle.Italic);
             for (var i = 0; i < acciones.Count && i < 4; i++)
             {
                 var h = acciones[i];

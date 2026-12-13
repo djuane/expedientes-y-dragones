@@ -1,5 +1,11 @@
 # Cambios
 
+## v0.14.3 (13/12/2026)
+- **Partidas al azar contra el motor:** una prueba juega 2,000 partidas por caso con acciones aleatorias, incluidas las que no se permiten en ese momento, y comprueba que nunca haya horas, credibilidad o pistas fuera de rango, que una acción rechazada no cambie nada y que la sentencia cuente bien los casos ganados. No apareció ningún error.
+- **Primera partida:** en el caso 1, una nota explica cómo investigar (tocar un lugar y luego una acción; cada acción cuesta horas) hasta la primera diligencia, y otra explica la audiencia (recorrer frases, repreguntar gratis, presentar cuando algo choque) hasta el primer intento. En Unity, la de la investigación.
+- **Demo con teclado:** las capas se abren con el foco en su primer botón, Escape las cierra y las flechas recorren las frases de la audiencia.
+- 159 pruebas de lógica (3 nuevas) y 9 del servidor.
+
 ## v0.14.2 (12/12/2026)
 - **La teoría del caso ya no se adivina sola:** antes, en cada hueco la respuesta correcta era la única palabra que aparecía al descubrir una prueba, así que bastaba elegir «la nueva». Ahora cada hueco tiene al menos dos palabras que se desbloquean (con pistas verdaderas pero que no responden ese hueco, como la hora de la caída del sistema o la fecha que figura en la cédula), y con todo descubierto hay tres o cuatro opciones por hueco. Dos pruebas automáticas nuevas lo vigilan.
 - Textos: la vecina del caso 2 viaja «a la sierra» (antes decía Arequipa, que no encaja con un país inventado) y la jueza del caso 3 ya no cita el vademécum.

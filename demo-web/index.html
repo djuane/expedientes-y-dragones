@@ -40,6 +40,7 @@ h1,h2,.cin{font-family:Cinzel,Georgia,serif;letter-spacing:.02em;line-height:1.0
 .acc{display:grid;gap:8px;padding:4px 12px 12px;flex:1;align-content:start}
 .acc button{background:var(--azul);text-align:left;font-size:17px;display:flex;justify-content:space-between;gap:10px}
 .acc button span{opacity:.8;white-space:nowrap}
+.tip{margin:0 12px 8px;padding:8px 12px;border-radius:10px;background:#E2B04A22;border:1px dashed #E2B04A88;font-size:15px}
 .vacio{font-style:italic;opacity:.75;text-align:center;padding:16px}
 .barra{position:sticky;bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#0E0C1Af2;border-top:1px solid #E2B04A44}
 .barra button{font-size:14px;line-height:1.15;padding:6px 4px}
@@ -194,7 +195,18 @@ function decir(lineas) {
   });
 }
 const sello = (t, c) => new Promise(r => { const s = document.createElement("div"); s.className = "sello"; s.innerHTML = `<div style="color:${c}">${esc(t)}</div>`; document.body.appendChild(s); setTimeout(() => { s.remove(); r(); }, 1000); });
-function capa(html, centro) { const c = document.createElement("div"); c.className = "capa" + (centro ? " centro" : ""); c.innerHTML = html; document.body.appendChild(c); return c; }
+function capa(html, centro) {
+  const c = document.createElement("div"); c.className = "capa" + (centro ? " centro" : ""); c.setAttribute("role", "dialog"); c.setAttribute("aria-modal", "true"); c.innerHTML = html; document.body.appendChild(c);
+  const f = c.querySelector("button,select"); if (f) f.focus(); else { c.tabIndex = 0; c.focus(); }
+  return c;
+}
+/* Teclado: Escape cierra la capa de arriba; las flechas recorren las frases en la audiencia. */
+document.addEventListener("keydown", e => {
+  if (document.querySelector(".dlg")) return;
+  const capas = document.querySelectorAll(".capa");
+  if (e.key === "Escape" && capas.length) { const c = capas[capas.length - 1]; const b = c.querySelector("#cerrar,#seguir"); if (b) b.click(); else c.click(); return; }
+  if (!capas.length && P && P.fase === "aud" && (e.key === "ArrowLeft" || e.key === "ArrowRight")) { const b = document.getElementById(e.key === "ArrowLeft" ? "ant" : "sig"); if (b) { b.click(); document.getElementById(e.key === "ArrowLeft" ? "ant" : "sig")?.focus(); } }
+});
 const carta = p => new Promise(r => { const t = p.viciada ? "PAPEL DUDOSO" : p.presentable === false ? "PISTA NUEVA" : "¡PRUEBA NUEVA!"; const c = capa(`<div class="carta"><div class="t">${t}</div><h2>${esc(p.nombre)}</h2><p>${esc(p.descripcion)}</p><p class="nota">Toca para guardarla en el expediente</p></div>`, true); c.onclick = () => { c.remove(); r(); }; });
 
 async function accion(fn) { if (ocupado) return; ocupado = true; try { await fn(); } finally { ocupado = false; } }
@@ -227,6 +239,7 @@ function investigacion() {
   app.innerHTML = cabecera(`Caso ${c.numero}: ${c.titulo}`, `Audiencia a las ${hora(c.horaDeInicio + c.horasDePlazo)}`, `${hora(ahora)}<br>quedan ${P.horas} h`, P.horas <= 2)
     + `<div class="escena" style="background-image:url(${ARTE[l.escena] || ""})"><div class="placa"><h2>${esc(l.nombre)}</h2><p>${esc(l.descripcion)}</p></div></div>`
     + `<div class="mapa">${P.abiertos().map(x => `<button data-l="${esc(x.id)}" class="${x.id === lugar ? "on" : ""} ${vistos.has(x.id) ? "" : "nuevo"}">${vistos.has(x.id) ? (P.acciones(x.id).length ? "• " : "") : "¡Nuevo! "}${esc(x.nombre)}</button>`).join("")}</div>`
+    + (c.numero === 1 && P.horas === c.horasDePlazo ? `<p class="tip">Toca un lugar y luego una acción. Cada acción cuesta horas; conversar en el estudio es gratis.</p>` : "")
     + `<div class="acc">${acc.length ? acc.map(h => `<button data-h="${esc(h.id)}" ${h.horas > P.horas ? "disabled" : ""}>${esc(h.accion)}<span>${h.horas ? h.horas + " h" : "gratis"}</span></button>`).join("") : `<p class="vacio">Aquí ya no queda nada por hacer. Prueben en otro lugar.</p>`}</div>`
     + `<div class="barra"><button id="bExp">Expediente<br>(${P.tengo.length})</button><button id="bLion">Pista de<br>Lion (${PISTAS - P.pistas})</button>${c.teoria ? `<button id="bTeo" class="${P.teoriaOk ? "verde" : "az"}">Teoría<br>${P.teoriaOk ? "sólida ★" : "del caso"}</button>` : ""}<button id="bAud" class="rojo">Escrito y<br>audiencia ▶</button></div>`;
   app.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { lugar = b.dataset.l; investigacion(); });
@@ -283,6 +296,7 @@ function audiencia() {
   app.innerHTML = cabecera(`Testimonio ${P.idx + 1} de ${P.caso.testimonios.length}`, t.titulo + (P.teoriaOk && !P.objUsada ? " · objeción preparada" : ""), `Credibilidad<br>${"♦".repeat(P.cred)}${"◇".repeat(CRED - P.cred)}`, P.cred <= 2)
     + `<div class="aud"><div class="testigo" style="background-image:linear-gradient(#0e0c1a99,#0e0c1a),url(${ARTE["escena-audiencia"]})"><img alt="" src="${ret(t.testigo)}"><div class="nom">${esc(t.testigo)}</div></div>
     <div class="frase"><small>Frase ${linea + 1} de ${n}${rep ? " · repreguntada" : ""}</small><p>«${esc(t.lineas[linea].texto)}»</p></div>
+    ${P.caso.numero === 1 && P.idx === 0 && P.errores === 0 && !(P.rep && P.rep.size) ? `<p class="tip">Recorre las frases con ◀ ▶. Repreguntar es gratis. Cuando una frase choque con algo del expediente, presenta esa prueba.</p>` : ""}
     <div class="nav"><button id="ant">◀ Anterior</button><button id="rep" class="az">Repreguntar</button><button id="sig">Siguiente ▶</button></div>
     <div class="nav" style="grid-template-columns:2.4fr 1fr;margin-top:12px"><button class="big" style="margin:0" id="pres">¡PRESENTAR PRUEBA!</button><button id="lion">Lion<br>(${PISTAS - P.pistas})</button></div></div>`;
   $("#ant").onclick = () => { linea--; audiencia(); };
