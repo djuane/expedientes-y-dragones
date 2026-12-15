@@ -1,5 +1,6 @@
 #nullable enable
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Expedientia.Cliente
@@ -55,7 +56,31 @@ namespace Expedientia.Cliente
             "Ing. Salcedo" => "tramitador",
             "Doña Teodora" => "usuario",
             "Don Fortunato" => "coimero",
-            _ => "narrador",
+            // Testigos del modo persecución.
+            "La técnica de Mesa de Partes" => "rosita",
+            "El notario" => "eusebio",
+            "El boletero" => "usuario",
+            "La casera del puesto de jugos" => "cliente",
+            "El suboficial de guardia" => "quispe",
+            "La bibliotecaria" => "mendoza",
+            "El archivero" => "eusebio",
+            "La recepcionista" => "rosita",
+            "El chico de las fotocopias" => "usuario",
+            _ => Expedientia.Logica.Persecucion.Catalogo.Sospechosos.FirstOrDefault(x => x.Nombre == personaje)?.Retrato ?? "narrador",
+        });
+
+        /// <summary>Escena de fondo para cada sitio del modo persecución (se reciclan las escenas que ya existen).</summary>
+        public static Sprite? EscenaDeSitio(string sitio) => Sprite(sitio switch
+        {
+            "mesa" => "fondo-mesa",
+            "notaria" => "escena-tramite",
+            "terminal" => "escena-pasillo",
+            "mercado" => "escena-cafeteria",
+            "comisaria" => "escena-pasillo",
+            "colegio" => "escena-libreria",
+            "archivo" => "fondo-contrataciones",
+            "hotel" => "escena-cafeteria",
+            _ => "escena-tramite",
         });
 
         /// <summary>Escena ilustrada de cada sala (las de combate usan el piso de su calabozo).</summary>

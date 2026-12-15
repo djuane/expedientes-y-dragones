@@ -15,7 +15,7 @@ namespace Expedientia.Logica.Persecucion
         private static readonly string[] NoLoVieron =
         {
             "No he visto a nadie así por aquí, doctor.",
-            "¿Un abogado apurado con un paquete? Aquí no pasó nadie así.",
+            "¿Alguien apurado con un paquete? Aquí no pasó nadie así.",
             "Ni idea. Hoy ha sido un día tranquilo.",
             "Le juro que no. Pregunte en otro lado.",
             "Por aquí no vino. ¿Seguro que es esta ciudad?",
@@ -74,16 +74,16 @@ namespace Expedientia.Logica.Persecucion
                 var sitios = Catalogo.Sitios.OrderBy(_ => azar.Next()).Take(3).ToList();
                 var declaraciones = new Declaracion[3];
                 var ultima = i == ruta.Count - 1;
-                var pistas = ultima ? new List<string>() : Catalogo.Ciudad(ruta[i + 1]).Pistas.OrderBy(_ => azar.Next()).Take(3).ToList();
+                var pistas = ultima ? Cerca.OrderBy(_ => azar.Next()).ToList() : Catalogo.Ciudad(ruta[i + 1]).Pistas.OrderBy(_ => azar.Next()).Take(3).ToList();
                 for (var j = 0; j < 3; j++)
                 {
                     var s = sitios[j];
                     if (ultima && j == escondite)
                     {
-                        declaraciones[j] = new Declaracion(s.Id, s.Testigo, "¡Ahí, detrás del mostrador! ¡Es él!", escondite: true);
+                        declaraciones[j] = new Declaracion(s.Id, Capitalizar(s.Testigo), "¡Shh! Se metió detrás del mostrador hace un minuto.", escondite: true);
                         continue;
                     }
-                    var texto = ultima ? Cerca[azar.Next(Cerca.Length)] : pistas[j];
+                    var texto = pistas[j];
                     TipoRasgo? rasgo = null;
                     if (conRasgo.TryGetValue((i, j), out var t)) { rasgo = t; texto += " " + Catalogo.Rasgo(t, profugo.Rasgos[t]).Delata; }
                     if (i == secuazEn && j == 0) texto += " " + Secuaz[azar.Next(Secuaz.Length)];
@@ -99,8 +99,9 @@ namespace Expedientia.Logica.Persecucion
                         if (!paradas.ContainsKey(m))
                         {
                             var ss = Catalogo.Sitios.OrderBy(_ => azar.Next()).Take(3).ToList();
+                            var nadie = NoLoVieron.OrderBy(_ => azar.Next()).ToList();
                             paradas[m] = new Parada(m, false,
-                                ss.Select(x => new Declaracion(x.Id, Capitalizar(x.Testigo), NoLoVieron[azar.Next(NoLoVieron.Length)])).ToArray(),
+                                ss.Select((x, k) => new Declaracion(x.Id, Capitalizar(x.Testigo), nadie[k])).ToArray(),
                                 Array.Empty<string>());
                         }
                 }
@@ -130,7 +131,7 @@ namespace Expedientia.Logica.Persecucion
             var introduccion = new[]
             {
                 new LineaDeGuion(Guion.Gonzabio, $"¡Socio! Se robaron {botin} en {origen.Nombre}. Fue alguien de la Cofradía del Folio Perdido."),
-                new LineaDeGuion(Guion.Gonzabio, $"Sin eso, la audiencia del {vence} se cae. Hay que alcanzarlo antes."),
+                new LineaDeGuion(Guion.Gonzabio, $"Sin eso, la audiencia se cae. El plazo vence el {vence}: hay que alcanzarlo antes."),
                 new LineaDeGuion(Guion.Lion, "Pregunten en cada ciudad: los testigos dirán a dónde fue y cómo es. Anoten todo."),
                 new LineaDeGuion(Guion.Valdivia, "Y tráiganme rasgos, doctores. Sin una orden de captura con nombre propio, no lo pueden detener."),
             };
