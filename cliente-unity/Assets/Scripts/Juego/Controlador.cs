@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Expedientia.Logica.Expedientes;
 using Expedientia.Logica.Sesion;
 using Newtonsoft.Json.Linq;
+using Expedientia.Logica.Persecucion;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -103,8 +104,8 @@ namespace Expedientia.Cliente
             else MostrarMenu();
         }
 
-        /// <summary>Partida rápida: el siguiente caso de investigación por ganar, sin conexión.</summary>
-        private Task JugarYa() => EmpezarInvestigacion(SiguienteCaso());
+        /// <summary>Partida rápida: una persecución nueva del rango del estudio, sin conexión (modo principal desde v0.15).</summary>
+        private Task JugarYa() => EmpezarPersecucion();
 
         /// <summary>El modo de combate táctico anterior (v0.12), que queda como modo aparte.</summary>
         private Task JugarCombate()
@@ -129,16 +130,17 @@ namespace Expedientia.Cliente
             var logo = Arte.Sprite("logo");
             if (logo != null) Ui.Imagen(zonaTitulo, "Logo", logo);
             else Ui.Texto(zonaTitulo, "EXPEDIENTES\nY DRAGONES", 104, Ui.Dorado, TextAnchor.MiddleCenter, FontStyle.Bold).ConSombra(5);
-            Ui.Texto(Ui.Vacio(_raiz, "Frase").Anclar(0.06f, 0.79f, 0.94f, 0.84f), "Litiga, investiga y vence a los monstruos de la burocracia.", 36, Ui.Pergamino, TextAnchor.MiddleCenter, FontStyle.Italic).ConSombra();
+            Ui.Texto(Ui.Vacio(_raiz, "Frase").Anclar(0.06f, 0.79f, 0.94f, 0.84f), "Sigue la pista a la Cofradía del Folio Perdido por todo el Perú.", 36, Ui.Pergamino, TextAnchor.MiddleCenter, FontStyle.Italic).ConSombra();
 
-            var est = FuenteLocal.LeerEstudio();
-            var acto = est.ExpedientesCerrados < 3 ? "Acto 1 · El primer caso" : "Acto 1 · Algo despierta en el Archivo Central";
-            Ui.Texto(Ui.Vacio(_raiz, "Acto").Anclar(0.05f, 0.245f, 0.95f, 0.285f), acto, 40, Ui.Dorado, TextAnchor.MiddleCenter, FontStyle.Bold);
+            var capturas = Capturas;
+            var rango = RangoActual;
+            var siguiente = Catalogo.Rangos.FirstOrDefault(r => r.Capturas > capturas);
+            Ui.Texto(Ui.Vacio(_raiz, "Acto").Anclar(0.05f, 0.245f, 0.95f, 0.285f), $"Tu rango: {rango.Nombre}", 40, Ui.Dorado, TextAnchor.MiddleCenter, FontStyle.Bold);
             Ui.Texto(Ui.Vacio(_raiz, "Estudio").Anclar(0.05f, 0.205f, 0.95f, 0.245f),
-                $"Tu estudio: {est.Rango} · nivel {est.Nivel} · reputación {est.Reputacion} · S/ {est.Honorarios} · {est.ExpedientesCerrados} {(est.ExpedientesCerrados == 1 ? "caso ganado" : "casos ganados")}\nInvestiga, junta pruebas y desmiente al testigo en la audiencia.", 28, Ui.Pergamino);
+                $"{capturas} {(capturas == 1 ? "captura" : "capturas")}{(siguiente != null ? $" · {siguiente.Capturas - capturas} más para {siguiente.Nombre}" : "")} · S/ {PlayerPrefs.GetInt(ClaveHonorariosPersecucion, 0)}\nPregunta a los testigos, deduce la ciudad, pide la orden y atrápalo antes del plazo.", 28, Ui.Pergamino);
 
             Ui.Boton(Ui.Vacio(_raiz, "Jugar").Anclar(0.12f, 0.115f, 0.88f, 0.195f), "¡JUGAR YA!", () => _ = JugarYa(), Ui.Carmesi, Ui.Pergamino, 56);
-            Ui.Boton(Ui.Vacio(_raiz, "Casos").Anclar(0.03f, 0.05f, 0.26f, 0.105f), "Casos", () => MostrarCasos(), Ui.Tinta, Ui.Pergamino, 30);
+            Ui.Boton(Ui.Vacio(_raiz, "Casos").Anclar(0.03f, 0.05f, 0.26f, 0.105f), "Audiencias", () => MostrarCasos(), Ui.Tinta, Ui.Pergamino, 30);
             Ui.Boton(Ui.Vacio(_raiz, "Preparar").Anclar(0.27f, 0.05f, 0.51f, 0.105f), "Combate", () => MostrarPreparacion(), Ui.Tinta, Ui.Pergamino, 30);
             Ui.Boton(Ui.Vacio(_raiz, "Prologo").Anclar(0.52f, 0.05f, 0.74f, 0.105f), "Prólogo", () => _ = VerPrologo(), Ui.Tinta, Ui.Pergamino, 30);
             Ui.Boton(Ui.Vacio(_raiz, "Sonido").Anclar(0.75f, 0.05f, 0.97f, 0.105f), Sonido.Silenciado ? "Sonido: no" : "Sonido: sí",

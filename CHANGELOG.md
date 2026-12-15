@@ -1,5 +1,18 @@
 # Cambios
 
+## v0.15.0 (15/12/2026)
+**El juego pasa a ser una persecución de pistas por el Perú** (género de detectives que siguen a un prófugo de ciudad en ciudad). Es el modo principal: ¡JUGAR YA! empieza una persecución. Los casos de audiencia (v0.13-v0.14) siguen en el botón «Audiencias» y el combate, en «Combate».
+
+- **La historia:** un integrante de la Cofradía del Folio Perdido (banda de ficción, 12 sospechosos con nombre, apodo y cinco rasgos) se roba algo del juzgado: el sello de la Mesa de Partes, la llave del Archivo Central, la toga de la Doctora Valdivia… y huye por el país. Gonzabio, Lion y la jueza Valdivia acompañan.
+- **Cómo se juega:** en cada ciudad hay tres sitios (Mesa de Partes, notaría, terminal, mercado, comisaría, biblioteca del Colegio de Abogados…). Preguntar cuesta 2 horas. Los testigos describen la siguiente ciudad sin nombrarla («quería ver el volcán Misti») y a veces delatan un rasgo del prófugo («se fue colgado de la puerta de una combi»). Se elige entre cuatro destinos; en uno equivocado nadie lo vio y solo queda volver. Con los rasgos se llena el **Registro**: cuando queda un solo sospechoso, la jueza firma la **orden de captura** (1 hora). En la última ciudad el prófugo está escondido en uno de los sitios: sin orden, o con la de otro, se escapa. De 22:00 a 7:00 se duerme. Lion descarta dos destinos equivocados (2 veces por caso de practicante, 1 después).
+- **17 ciudades del Perú** con postal y 4 pistas de cultura general cada una (geografía, sitios y comidas conocidas; no hay pistas de derecho). Horas de viaje según la distancia.
+- **Casos generados:** el Generador arma cada caso con una semilla (prófugo, botín, ruta, testigos, rasgos justos para identificarlo y plazo). El plazo alcanza para la ruta perfecta más los desvíos que perdona el rango, calculado en el peor momento posible para pedir la orden.
+- **Rangos:** Practicante (4 ciudades, perdona 2 viajes equivocados), Asistente legal (5, 1), Asociado (6, 1), Asociado sénior (7, 1) y Socio (8, ninguno). Se sube con 2, 5, 9 y 14 capturas.
+- **Simulador** (`herramientas/simular-persecucion`, 2,000 casos por rango): el jugador atento (acierta el 85 % de los destinos) captura al 99 % como practicante, 88 % como asociado y 43 % como socio; el experto, 100 % a 87 %; el novato, 79 % a 13 %.
+- **Demo web:** `demo-web/index.html` ahora es la persecución (50 casos, 10 por rango, con mapa de puntos, registro con retratos, libreta y encuesta final). La demo anterior queda en `demo-web/audiencias.html`.
+- **Unity:** pantalla nueva `Controlador.Persecucion.cs` (ciudad, sitios, viajes con mapa, registro, libreta, final con ascenso) y menú con el rango del estudio. Compila en el chequeo sin Unity; falta probarla en el editor y en el celular.
+- 179 pruebas de lógica (20 nuevas: 1,500 casos generados por rango ganables, desvío perdonado, plazo, orden equivocada, partidas al azar) y 9 del servidor.
+
 ## v0.14.3 (13/12/2026)
 - **Partidas al azar contra el motor:** una prueba juega 2,000 partidas por caso con acciones aleatorias, incluidas las que no se permiten en ese momento, y comprueba que nunca haya horas, credibilidad o pistas fuera de rango, que una acción rechazada no cambie nada y que la sentencia cuente bien los casos ganados. No apareció ningún error.
 - **Primera partida:** en el caso 1, una nota explica cómo investigar (tocar un lugar y luego una acción; cada acción cuesta horas) hasta la primera diligencia, y otra explica la audiencia (recorrer frases, repreguntar gratis, presentar cuando algo choque) hasta el primer intento. En Unity, la de la investigación.
